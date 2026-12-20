@@ -5,9 +5,9 @@ from pathlib import Path
 import threading
 from typing import Any
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
@@ -94,7 +94,7 @@ async def _app_lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="AI Loan Approval & Document Intelligence System",
+    title="FinCredix — AI Loan Approval & Document Intelligence",
     lifespan=_app_lifespan,
 )
 
@@ -252,6 +252,43 @@ def home(request: Request):
         request=request,
         name="index.html",
         context={"request": request},
+    )
+
+
+@app.get("/prediction-result", response_class=HTMLResponse)
+def prediction_result_page(request: Request):
+    """Render the dedicated premium loan prediction result page for the active session."""
+    session, _ = _resolve_workflow_session(request)
+    if not all_documents_verified(session) or not session.application.prediction:
+        return RedirectResponse(url="/", status_code=303)
+
+    pred = session.application.prediction
+    pf = session.application.prefilled or {}
+    ui = session.application.user_inputs or {}
+    metrics = session.application.computed_metrics or {}
+    appr_pct = round(float(pred.get("approval_probability", 0.0)) * 100, 1)
+    def_pct = round(float(pred.get("default_probability", 0.0)) * 100, 1)
+    loan_amnt = ui.get("loan_amnt") or (pred.get("model_inputs") or {}).get("loan_amnt") or 0
+
+    return templates.TemplateResponse(
+        request=request,
+        name="result.html",
+        context={
+            "request": request,
+            "prediction": pred.get("prediction", "Loan Decision"),
+            "decision": pred.get("decision", "Approved"),
+            "probability": appr_pct,
+            "default_probability": def_pct,
+            "status_color": pred.get("status_color", "#10b981"),
+            "loan_amnt": loan_amnt,
+            "currency": pred.get("currency", "INR"),
+            "reason_factors": pred.get("reason_factors") or [],
+            "prefilled": pf,
+            "user_inputs": ui,
+            "computed_metrics": metrics,
+            "predicted_at": pred.get("predicted_at"),
+            "is_workflow_result": True,
+        },
     )
 
 
@@ -677,7 +714,57 @@ def _merge_preserved_sensitive_fields(
             )
         ):
             merged["statement_period"] = f"{str(start_val).strip()} to {str(end_val).strip()}"
+    if doc_type in {"Salary Slip", "Bank Statement"} and "currency" not in merged:
+        merged["currency"] = "INR"
     return merged
+
+
+def _apply_default_inr_currency(
+    extraction: Any,
+    ocr_average_confidence: float | None,
+    document_id: str | None,
+) -> Any:
+    """Ensure Salary Slip and Bank Statement default currency to INR when hidden from UI."""
+    if extraction.document_type not in {"Salary Slip", "Bank Statement"}:
+        return extraction
+    cur_field = extraction.fields.get("currency")
+    if cur_field is not None and cur_field.value == "INR" and cur_field.validation_status == "Valid":
+        return extraction
+
+    fields_copy: dict[str, ExtractedField] = {}
+    for k, f in extraction.fields.items():
+        if k == "currency":
+            fields_copy[k] = ExtractedField(
+                value="INR",
+                source_text=f.source_text,
+                ocr_confidence=f.ocr_confidence,
+                extraction_status="extracted",
+                validation_status="Valid",
+                validation_message=None,
+            )
+        else:
+            fields_copy[k] = ExtractedField(
+                value=f.value,
+                source_text=f.source_text,
+                ocr_confidence=f.ocr_confidence,
+                extraction_status=f.extraction_status,
+                validation_status="Valid" if f.value is not None else "Needs Review",
+            )
+    if "currency" not in fields_copy:
+        fields_copy["currency"] = ExtractedField(
+            value="INR",
+            extraction_status="extracted",
+            validation_status="Valid",
+        )
+    return validate_extraction(
+        document_type=extraction.document_type,
+        fields=fields_copy,
+        transactions=list(extraction.transactions or []),
+        conflicts=list(extraction.conflicts or []),
+        ocr_average_confidence=ocr_average_confidence,
+        document_id=document_id,
+        manually_edited=bool(extraction.manually_edited),
+    )
 
 
 def _revalidate_stored_extraction_without_override(
@@ -830,6 +917,11 @@ async def upload_workflow_step_document(
         ocr_result=ocr_result,
         document_id=uploaded.document_id,
     )
+    extraction = _apply_default_inr_currency(
+        extraction,
+        ocr_average_confidence=ocr_result.average_confidence,
+        document_id=uploaded.document_id,
+    )
     readiness = evaluate_workflow_step_readiness(expected_type, classification, extraction)
 
     structured_record = {
@@ -911,6 +1003,11 @@ def revalidate_workflow_step(
             document_type=cls_obj.effective_type,
             raw_text=ocr_payload.get("raw_text", ""),
             ocr_result=ocr_payload,
+            document_id=rec.document_id,
+        )
+        extraction = _apply_default_inr_currency(
+            extraction,
+            ocr_average_confidence=ocr_payload.get("average_confidence"),
             document_id=rec.document_id,
         )
     else:
@@ -1374,6 +1471,66 @@ def calculate_application_risk_grade(
     )
 
 
+def _validate_application_submit_payload(
+    payload: WorkflowApplicationSubmitRequest,
+    session: WorkflowSession,
+) -> tuple[tuple[str, str] | None, JSONResponse | None]:
+    """Validate and normalize loan application inputs shared by /submit and /predict."""
+    home_norm = payload.person_home_ownership.strip().upper()
+    intent_norm = payload.loan_intent.strip().upper()
+    if home_norm not in SUPPORTED_HOME_OWNERSHIP:
+        return None, _workflow_json_response(
+            {
+                "status": "error",
+                "detail": f"Unsupported home ownership '{payload.person_home_ownership}'. Allowed: {SUPPORTED_HOME_OWNERSHIP}",
+                "workflow": build_public_workflow_state(session),
+            },
+            session,
+            status_code=422,
+        )
+    if intent_norm not in SUPPORTED_LOAN_INTENTS:
+        return None, _workflow_json_response(
+            {
+                "status": "error",
+                "detail": f"Unsupported loan intent '{payload.loan_intent}'. Allowed: {SUPPORTED_LOAN_INTENTS}",
+                "workflow": build_public_workflow_state(session),
+            },
+            session,
+            status_code=422,
+        )
+    if payload.loan_amnt <= 0 or payload.loan_amnt > 1_000_000_000:
+        return None, _workflow_json_response(
+            {
+                "status": "error",
+                "detail": "Requested loan amount must be greater than zero.",
+                "workflow": build_public_workflow_state(session),
+            },
+            session,
+            status_code=422,
+        )
+    if payload.person_emp_length < 0 or payload.person_emp_length > 60:
+        return None, _workflow_json_response(
+            {
+                "status": "error",
+                "detail": "Employment length must be between 0 and 60 years.",
+                "workflow": build_public_workflow_state(session),
+            },
+            session,
+            status_code=422,
+        )
+    if payload.cb_person_cred_hist_length < 0 or payload.cb_person_cred_hist_length > 60:
+        return None, _workflow_json_response(
+            {
+                "status": "error",
+                "detail": "Credit history length must be between 0 and 60 years.",
+                "workflow": build_public_workflow_state(session),
+            },
+            session,
+            status_code=422,
+        )
+    return (home_norm, intent_norm), None
+
+
 @app.post("/api/workflow/application/submit")
 def submit_verified_loan_application(
     payload: WorkflowApplicationSubmitRequest,
@@ -1395,58 +1552,11 @@ def submit_verified_loan_application(
             status_code=403,
         )
 
-    home_norm = payload.person_home_ownership.strip().upper()
-    intent_norm = payload.loan_intent.strip().upper()
-    if home_norm not in SUPPORTED_HOME_OWNERSHIP:
-        return _workflow_json_response(
-            {
-                "status": "error",
-                "detail": f"Unsupported home ownership '{payload.person_home_ownership}'. Allowed: {SUPPORTED_HOME_OWNERSHIP}",
-                "workflow": build_public_workflow_state(session),
-            },
-            session,
-            status_code=422,
-        )
-    if intent_norm not in SUPPORTED_LOAN_INTENTS:
-        return _workflow_json_response(
-            {
-                "status": "error",
-                "detail": f"Unsupported loan intent '{payload.loan_intent}'. Allowed: {SUPPORTED_LOAN_INTENTS}",
-                "workflow": build_public_workflow_state(session),
-            },
-            session,
-            status_code=422,
-        )
-    if payload.loan_amnt <= 0 or payload.loan_amnt > 1_000_000_000:
-        return _workflow_json_response(
-            {
-                "status": "error",
-                "detail": "Requested loan amount must be greater than zero.",
-                "workflow": build_public_workflow_state(session),
-            },
-            session,
-            status_code=422,
-        )
-    if payload.person_emp_length < 0 or payload.person_emp_length > 60:
-        return _workflow_json_response(
-            {
-                "status": "error",
-                "detail": "Employment length must be between 0 and 60 years.",
-                "workflow": build_public_workflow_state(session),
-            },
-            session,
-            status_code=422,
-        )
-    if payload.cb_person_cred_hist_length < 0 or payload.cb_person_cred_hist_length > 60:
-        return _workflow_json_response(
-            {
-                "status": "error",
-                "detail": "Credit history length must be between 0 and 60 years.",
-                "workflow": build_public_workflow_state(session),
-            },
-            session,
-            status_code=422,
-        )
+    normalized, err_resp = _validate_application_submit_payload(payload, session)
+    if err_resp is not None:
+        return err_resp
+    assert normalized is not None
+    home_norm, intent_norm = normalized
 
     try:
         _refresh_prefill_if_verified(session)
@@ -1512,7 +1622,10 @@ def submit_verified_loan_application(
 
 
 @app.post("/api/workflow/application/predict")
-def predict_verified_workflow_loan(request: Request):
+def predict_verified_workflow_loan(
+    request: Request,
+    payload: WorkflowApplicationSubmitRequest | None = Body(default=None),
+):
     """Calculate full INR model inputs from verified application & predict Approved/Rejected with reason."""
     session, _ = _resolve_workflow_session(request)
     if not all_documents_verified(session):
@@ -1529,7 +1642,22 @@ def predict_verified_workflow_loan(request: Request):
             status_code=403,
         )
 
-    if not session.application.submitted or not session.application.user_inputs:
+    if payload is not None:
+        normalized, err_resp = _validate_application_submit_payload(payload, session)
+        if err_resp is not None:
+            return err_resp
+        assert normalized is not None
+        home_norm, intent_norm = normalized
+        session.application.user_inputs = {
+            "person_home_ownership": home_norm,
+            "loan_amnt": round(float(payload.loan_amnt), 2),
+            "loan_intent": intent_norm,
+            "person_emp_length": round(float(payload.person_emp_length), 1),
+            "cb_person_cred_hist_length": int(payload.cb_person_cred_hist_length),
+        }
+        session.application.submitted = True
+        session.application.submitted_at = _iso_utc(_utc_now())
+    elif not session.application.submitted or not session.application.user_inputs:
         return _workflow_json_response(
             {
                 "status": "error",

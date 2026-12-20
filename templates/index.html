@@ -4,101 +4,728 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Loan Origination — Sequential Document Verification</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    <title>FinCredix — Smart Loan Origination &amp; Approval</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
         rel="stylesheet">
     <style>
         :root {
-            color-scheme: dark;
-            --bg: #09090b;
-            --surface: #18181b;
-            --surface-alt: #121215;
-            --surface-hover: #27272a;
-            --border: #3f3f46;
-            --text-main: #f4f4f5;
-            --text-muted: #a1a1aa;
-            --primary: #6366f1;
-            --primary-glow: rgba(99, 102, 241, 0.35);
-            --secondary: #a855f7;
-            --success: #10b981;
-            --warning: #f59e0b;
-            --danger: #f43f5e;
+            --bg-top: #1a42b8;
+            --bg-mid: #0d256e;
+            --bg-deep: #040e2d;
+            --surface-glass: rgba(11, 27, 79, 0.72);
+            --surface-card: rgba(9, 22, 66, 0.84);
+            --surface-inset: rgba(4, 13, 42, 0.78);
+            --border-glass: rgba(155, 184, 255, 0.22);
+            --border-strong: rgba(155, 184, 255, 0.36);
+            --primary: #576eff;
+            --primary-deep: #3d52e6;
+            --primary-glow: rgba(87, 110, 255, 0.45);
+            --cyan: #38bdf8;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --rose: #f43f5e;
+            --text-main: #f8faff;
+            --text-muted: #b3c4ef;
+            --text-soft: #7f95cc;
         }
 
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
         }
 
         body {
-            background-color: var(--bg);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.03) 0px,
+                    rgba(255, 255, 255, 0.03) 1px,
+                    rgba(75, 120, 255, 0.05) 1px,
+                    rgba(4, 12, 38, 0.14) 56px
+                ),
+                radial-gradient(ellipse 90% 55% at 50% -8%, rgba(77, 124, 255, 0.55) 0%, transparent 65%),
+                linear-gradient(180deg, #1b43bc 0%, #0e2673 34%, #061440 72%, #030a22 100%);
+            background-attachment: fixed;
             color: var(--text-main);
             min-height: 100vh;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* =========================================
+           SHARED NAVIGATION & BUTTONS
+           ========================================= */
+        .fin-container {
+            max-width: 1260px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .fin-navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .brand-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #fff;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.32rem;
+            letter-spacing: -0.02em;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #38bdf8 0%, #4f46e5 100%);
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+        }
+
+        .nav-links {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(12px);
+        }
+
+        .nav-link {
+            color: rgba(248, 250, 255, 0.84);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 999px;
+            transition: all 0.2s ease;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .nav-link:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-link.active {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.16);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-pill-white {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 22px;
+            border-radius: 999px;
+            border: none;
+            background: #ffffff;
+            color: #08153d;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 26px rgba(3, 10, 34, 0.35);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            text-decoration: none;
+        }
+
+        .btn-pill-white:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(3, 10, 34, 0.45);
+        }
+
+        .btn-pill-glow {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 13px 28px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: linear-gradient(135deg, #687eff 0%, #4457eb 100%);
+            color: #ffffff;
+            font-size: 0.96rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, 0.4),
+                0 12px 30px rgba(74, 94, 240, 0.5);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+        }
+
+        .btn-pill-glow:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.06);
+            box-shadow:
+                inset 0 1px 1px rgba(255, 255, 255, 0.45),
+                0 16px 36px rgba(74, 94, 240, 0.65);
+        }
+
+        .btn-pill-glow:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-fintech {
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-fintech:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-fintech:not(:disabled):hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-fintech-primary {
+            background: linear-gradient(135deg, #687eff 0%, #4457eb 100%);
+            border-color: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            box-shadow: 0 8px 22px rgba(68, 87, 235, 0.4);
+        }
+
+        .btn-fintech-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--text-main);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-fintech-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-fintech-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            border-color: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+        }
+
+        /* =========================================
+           LANDING PAGE VIEW (FINCREDIX HERO)
+           ========================================= */
+        #landingPageView {
+            display: block;
+            padding-bottom: 64px;
+        }
+
+        #landingPageView.hidden {
+            display: none;
+        }
+
+        .hero-section {
+            position: relative;
+            text-align: center;
+            padding: 36px 0 18px;
+        }
+
+        .hero-title {
+            font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+            font-size: clamp(2.4rem, 5.2vw, 4.15rem);
+            font-weight: 700;
+            line-height: 1.08;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+            max-width: 780px;
+            margin: 14px auto 18px;
+            text-shadow: 0 8px 30px rgba(3, 10, 34, 0.35);
+        }
+
+        .hero-subtitle {
+            font-size: 1.04rem;
+            color: rgba(224, 234, 255, 0.86);
+            max-width: 560px;
+            margin: 0 auto 28px;
+        }
+
+        .hero-cta-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 42px;
+        }
+
+        /* Floating Tilted Glass Badges */
+        .hero-stage {
+            position: relative;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding-top: 12px;
+        }
+
+        .float-badge {
+            position: absolute;
+            z-index: 6;
+            background: rgba(255, 255, 255, 0.11);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-radius: 18px;
+            padding: 14px 18px;
+            color: #ffffff;
+            box-shadow: 0 20px 42px rgba(3, 10, 34, 0.45);
+            text-align: left;
+        }
+
+        .float-badge-left {
+            top: -120px;
+            left: 24px;
+            transform: rotate(-8deg);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .float-icon-pill {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.92);
+            color: #163cb0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        .float-kicker {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(219, 234, 254, 0.8);
+            font-weight: 700;
+        }
+
+        .float-metric {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .float-delta {
+            font-size: 0.72rem;
+            color: #86efac;
+            font-weight: 700;
+        }
+
+        .float-badge-right {
+            top: -136px;
+            right: 22px;
+            transform: rotate(8deg);
+            width: 248px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            padding: 28px 20px 60px;
+            gap: 10px;
+        }
+
+        .float-split {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .float-white-chip {
+            background: #ffffff;
+            color: #0b1947;
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-align: center;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
+        }
+
+        /* 3 Fanned Phone Mockups */
+        .phones-showcase {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
             gap: 24px;
-            background-image:
-                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.06) 0%, transparent 40%),
-                radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.06) 0%, transparent 40%);
+            padding: 12px 10px 0;
+            position: relative;
+        }
+
+        .phone-frame {
+            border-radius: 36px;
+            background: #050a18;
+            padding: 10px;
+            border: 2px solid rgba(191, 219, 254, 0.25);
+            box-shadow: 0 32px 70px rgba(2, 7, 26, 0.75);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .phone-notch {
+            width: 82px;
+            height: 20px;
+            background: #050a18;
+            border-radius: 999px;
+            margin: 0 auto;
+        }
+
+        .phone-screen {
+            border-radius: 28px;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .phone-left {
+            width: 256px;
+            height: 410px;
+            transform: translateY(22px) rotate(-3deg);
+            opacity: 0.94;
+        }
+
+        .phone-left .phone-screen {
+            background: linear-gradient(180deg, #eff4ff 0%, #3d5be0 58%, #0c1f5c 100%);
+            padding: 12px 16px 20px;
+            justify-content: space-between;
+            color: #0b1947;
+        }
+
+        .phone-center {
+            width: 318px;
+            height: 468px;
+            z-index: 4;
+        }
+
+        .phone-center .phone-screen {
+            background: #f5f8ff;
+            color: #0b1947;
+            padding: 12px 18px 18px;
+            gap: 14px;
+        }
+
+        .phone-right {
+            width: 266px;
+            height: 416px;
+            transform: translateY(20px) rotate(3deg);
+            opacity: 0.95;
+        }
+
+        .phone-right .phone-screen {
+            background: #eef3ff;
+            color: #0b1947;
+            padding: 12px 16px 16px;
+            gap: 10px;
+        }
+
+        .phone-statusbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #0b1947;
+            padding: 2px 4px;
+        }
+
+        .phone-center-greeting {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            margin-top: 4px;
+        }
+
+        .avatar-circle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #60a5fa);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        .bell-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #e2e8f8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+        }
+
+        .phone-loan-card {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 10px 26px rgba(15, 38, 110, 0.08);
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            border: 1px solid #e4ecff;
+        }
+
+        .phone-pill-active {
+            display: inline-block;
+            background: #e6eeff;
+            color: #1d4ed8;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .phone-progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f5;
+            overflow: hidden;
+        }
+
+        .phone-progress-fill {
+            width: 68%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2563eb, #4f46e5);
+        }
+
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .quick-tile {
+            background: #ffffff;
+            border: 1px solid #e4ecff;
+            border-radius: 12px;
+            padding: 10px 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #1e3a8a;
+            text-align: center;
+        }
+
+        .intent-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .intent-mini-chip {
+            background: #ffffff;
+            border: 1px solid #dbe4ff;
+            border-radius: 10px;
+            padding: 8px 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: #334155;
+            text-align: center;
+        }
+
+        .intent-mini-chip.active {
+            border-color: #2563eb;
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .tenure-mini-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .tenure-mini-chip {
+            background: #ffffff;
+            border: 1px solid #dbe4ff;
+            border-radius: 10px;
+            padding: 7px 4px;
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: #334155;
+            text-align: center;
+        }
+
+        .tenure-mini-chip.active {
+            background: #0b1947;
+            color: #fff;
+            border-color: #0b1947;
+        }
+
+        /* Below-the-fold Landing Sections */
+        .landing-sections {
+            margin-top: 72px;
+            display: flex;
+            flex-direction: column;
+            gap: 54px;
+        }
+
+        .section-block {
+            background: rgba(9, 23, 70, 0.72);
+            border: 1px solid var(--border-glass);
+            border-radius: 26px;
+            padding: 36px;
+            backdrop-filter: blur(18px);
+            box-shadow: 0 24px 54px rgba(2, 8, 28, 0.45);
+        }
+
+        .section-kicker {
+            display: inline-block;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.09em;
+            color: #93c5fd;
+            background: rgba(59, 130, 246, 0.16);
+            border: 1px solid rgba(147, 197, 253, 0.25);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
+
+        .block-heading {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .block-sub {
+            color: var(--text-muted);
+            font-size: 0.96rem;
+            max-width: 680px;
+            margin-bottom: 26px;
+        }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .bento-card {
+            background: rgba(5, 15, 48, 0.72);
+            border: 1px solid rgba(147, 197, 253, 0.18);
+            border-radius: 18px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .bento-num {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #687eff, #3b5bdb);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.88rem;
+            color: #fff;
+        }
+
+        .bento-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .bento-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.55;
+        }
+
+        /* =========================================
+           WORKFLOW WORKSPACE VIEW
+           ========================================= */
+        #workflowAppView {
+            display: none;
+            padding-bottom: 56px;
+        }
+
+        #workflowAppView.active {
+            display: block;
         }
 
         .page-shell {
-            width: 100%;
-            max-width: 1140px;
+            max-width: 1260px;
+            margin: 0 auto;
+            padding: 0 24px 40px;
             display: flex;
             flex-direction: column;
-            gap: 22px;
+            gap: 20px;
         }
 
-        /* Header */
-        .top-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            padding: 16px 24px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-        }
-
-        .brand-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 1.12rem;
-            font-weight: 800;
-        }
-
-        .brand-dot {
-            width: 10px;
-            height: 10px;
-            background: var(--primary);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--primary);
-        }
-
-        .header-actions {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        /* Stepper Bar */
+        /* Stepper */
         .stepper-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 18px 22px;
+            background: var(--surface-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 14px;
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 12px;
+            backdrop-filter: blur(18px);
+            box-shadow: 0 18px 42px rgba(2, 8, 28, 0.38);
         }
 
         .step-pill {
@@ -106,18 +733,13 @@
             align-items: center;
             gap: 12px;
             padding: 12px 14px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: var(--surface-alt);
+            border-radius: 14px;
+            border: 1px solid rgba(155, 184, 255, 0.16);
+            background: rgba(5, 14, 44, 0.72);
             color: var(--text-muted);
             cursor: pointer;
             text-align: left;
-            transition: border-color 0.2s, background 0.2s;
-            width: 100%;
-        }
-
-        .step-pill:hover:not(:disabled) {
-            background: var(--surface-hover);
+            transition: all 0.2s ease;
         }
 
         .step-pill:disabled {
@@ -126,21 +748,16 @@
         }
 
         .step-pill.active {
-            border-color: var(--primary);
-            background: rgba(99, 102, 241, 0.14);
+            border-color: rgba(147, 197, 253, 0.7);
+            background: linear-gradient(135deg, rgba(87, 110, 255, 0.28), rgba(37, 99, 235, 0.18));
             color: var(--text-main);
-            box-shadow: 0 0 0 1px var(--primary-glow);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.22);
         }
 
         .step-pill.verified {
-            border-color: rgba(16, 185, 129, 0.55);
-            background: rgba(16, 185, 129, 0.08);
-            color: var(--text-main);
-        }
-
-        .step-pill.verified.active {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 2px var(--primary-glow);
+            border-color: rgba(16, 185, 129, 0.52);
+            background: rgba(16, 185, 129, 0.12);
+            color: #d1fae5;
         }
 
         .step-num {
@@ -150,38 +767,32 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 0.85rem;
             font-weight: 800;
-            background: var(--surface);
-            border: 1px solid var(--border);
+            font-size: 0.85rem;
+            background: rgba(255, 255, 255, 0.1);
             flex-shrink: 0;
         }
 
         .step-pill.active .step-num {
-            background: var(--primary);
-            border-color: var(--primary);
+            background: linear-gradient(135deg, #687eff, #4457eb);
             color: #fff;
         }
 
         .step-pill.verified .step-num {
-            background: var(--success);
-            border-color: var(--success);
-            color: #042f2e;
+            background: var(--emerald);
+            color: #032116;
         }
 
         .step-meta {
             display: flex;
             flex-direction: column;
             gap: 2px;
-            min-width: 0;
         }
 
         .step-name {
-            font-size: 0.88rem;
+            font-size: 0.9rem;
             font-weight: 700;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            color: #ffffff;
         }
 
         .step-sub {
@@ -189,15 +800,16 @@
             color: var(--text-muted);
         }
 
-        /* Verified Review Drawer */
+        /* Verified Summary Drawer */
         .review-drawer {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 16px 22px;
             display: none;
-            flex-direction: column;
+            background: var(--surface-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 18px;
             gap: 14px;
+            flex-direction: column;
+            backdrop-filter: blur(18px);
         }
 
         .review-drawer.visible {
@@ -207,222 +819,156 @@
         .review-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
+            gap: 14px;
         }
 
         .review-mini-card {
-            background: var(--surface-alt);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px 14px;
+            background: var(--surface-inset);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 14px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            font-size: 0.82rem;
+            gap: 8px;
         }
 
         .review-mini-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
             font-weight: 700;
+            font-size: 0.92rem;
         }
 
         .review-kv {
+            font-size: 0.82rem;
             color: var(--text-muted);
-            line-height: 1.45;
         }
 
         .review-kv strong {
             color: var(--text-main);
         }
 
-        /* Main Stage Card */
+        /* Stage Panels */
         .stage-card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 28px;
+            background: var(--surface-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 26px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 18px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 24px 54px rgba(2, 8, 28, 0.45);
         }
 
         .section-head {
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
+            gap: 16px;
             flex-wrap: wrap;
-            gap: 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            padding-bottom: 16px;
         }
 
         .section-title {
-            font-size: 1.4rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
             font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
         .section-subtitle {
-            font-size: 0.88rem;
             color: var(--text-muted);
+            font-size: 0.9rem;
             margin-top: 4px;
+            max-width: 780px;
         }
 
         .status-badge {
-            font-size: 0.78rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.76rem;
             font-weight: 700;
-            padding: 5px 10px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: var(--surface-alt);
-            color: var(--text-muted);
-            display: inline-block;
-            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.18);
         }
 
-        .status-badge.processing {
-            border-color: var(--primary);
-            color: #c7d2fe;
-            background: rgba(99, 102, 241, 0.14);
+        .status-badge.valid {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #6ee7b7;
         }
 
-        .status-badge.valid,
-        .status-badge.success {
-            border-color: var(--success);
-            color: #a7f3d0;
-            background: rgba(16, 185, 129, 0.14);
-        }
-
-        .status-badge.missing,
         .status-badge.needs-review,
+        .status-badge.missing,
         .status-badge.warning {
-            border-color: var(--warning);
-            color: #fde68a;
-            background: rgba(245, 158, 11, 0.14);
+            background: rgba(245, 158, 11, 0.18);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #fcd34d;
         }
 
         .status-badge.invalid,
         .status-badge.error {
-            border-color: var(--danger);
-            color: #fecdd3;
-            background: rgba(244, 63, 94, 0.14);
+            background: rgba(244, 63, 94, 0.18);
+            border-color: rgba(244, 63, 94, 0.45);
+            color: #fda4af;
         }
 
-        /* Upload Area */
+        .status-badge.processing {
+            background: rgba(87, 110, 255, 0.24);
+            border-color: rgba(147, 197, 253, 0.55);
+            color: #dbeafe;
+        }
+
+        /* Upload Bar */
         .upload-bar {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
+            gap: 14px;
             padding: 18px;
-            background: var(--surface-alt);
-            border: 1px dashed var(--border);
-            border-radius: 14px;
+            border-radius: 16px;
+            border: 1px dashed rgba(147, 197, 253, 0.4);
+            background: var(--surface-inset);
         }
 
         .file-input-wrap {
             display: flex;
             flex-direction: column;
             gap: 6px;
-            flex: 1;
-            min-width: 240px;
+            flex: 1 1 320px;
         }
 
         .file-input-wrap label {
             font-size: 0.85rem;
-            font-weight: 600;
+            font-weight: 700;
+            color: #dbeafe;
+        }
+
+        .file-input-wrap input[type="file"] {
             color: var(--text-muted);
-        }
-
-        input[type="file"] {
-            color: var(--text-main);
-            font-size: 0.9rem;
-        }
-
-        input[type="file"]::file-selector-button {
-            background: var(--surface-hover);
-            color: var(--text-main);
-            border: 1px solid var(--border);
-            padding: 8px 14px;
-            border-radius: 8px;
-            cursor: pointer;
-            margin-right: 12px;
-            font-weight: 600;
+            font-size: 0.86rem;
         }
 
         .file-meta-line {
-            font-size: 0.82rem;
-            color: var(--text-muted);
-        }
-
-        .upload-actions {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .btn-fintech {
-            padding: 10px 18px;
-            border-radius: 10px;
-            font-size: 0.88rem;
-            font-weight: 700;
-            cursor: pointer;
-            border: 1px solid transparent;
-            transition: opacity 0.15s, background 0.15s;
-        }
-
-        .btn-fintech:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
-        .btn-fintech-primary {
-            background: var(--primary);
-            color: #fff;
-        }
-
-        .btn-fintech-success {
-            background: var(--success);
-            color: #042f2e;
-        }
-
-        .btn-fintech-secondary {
-            background: transparent;
-            border-color: var(--border);
-            color: var(--text-main);
-        }
-
-        .btn-fintech-secondary:hover:not(:disabled) {
-            background: var(--surface-hover);
-        }
-
-        .btn-mini {
-            padding: 5px 10px;
-            border-radius: 6px;
-            border: 1px solid var(--border);
-            background: var(--surface);
-            color: var(--text-main);
-            cursor: pointer;
-            font-size: 0.78rem;
-            font-weight: 600;
-        }
-
-        .btn-mini:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
+            font-size: 0.8rem;
+            color: var(--text-soft);
         }
 
         /* Alerts */
         .alert-box {
             display: none;
             padding: 12px 16px;
-            border-radius: 10px;
+            border-radius: 14px;
             font-size: 0.88rem;
-            line-height: 1.45;
+            font-weight: 600;
         }
 
         .alert-box.visible {
@@ -430,28 +976,29 @@
         }
 
         .alert-box.error {
-            background: rgba(244, 63, 94, 0.12);
+            background: rgba(244, 63, 94, 0.15);
             border: 1px solid rgba(244, 63, 94, 0.45);
             color: #fecdd3;
         }
 
         .alert-box.warning {
-            background: rgba(245, 158, 11, 0.12);
+            background: rgba(245, 158, 11, 0.15);
             border: 1px solid rgba(245, 158, 11, 0.45);
             color: #fde68a;
         }
 
         .alert-box.success {
-            background: rgba(16, 185, 129, 0.12);
+            background: rgba(16, 185, 129, 0.15);
             border: 1px solid rgba(16, 185, 129, 0.45);
             color: #a7f3d0;
         }
 
-        /* Document Workspace */
+        /* Workspace Split */
         .doc-workspace {
             display: none;
-            grid-template-columns: 0.9fr 1.35fr;
-            gap: 18px;
+            grid-template-columns: 0.95fr 1.25fr;
+            gap: 20px;
+            align-items: start;
         }
 
         .doc-workspace.visible {
@@ -459,13 +1006,13 @@
         }
 
         .idp-card {
-            background: var(--surface-alt);
-            border: 1px solid var(--border);
-            border-radius: 14px;
+            background: var(--surface-inset);
+            border: 1px solid var(--border-glass);
+            border-radius: 18px;
             padding: 18px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 14px;
         }
 
         .idp-card-head {
@@ -477,61 +1024,62 @@
         }
 
         .idp-card-title {
-            font-size: 0.98rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
             font-weight: 700;
+            color: #ffffff;
         }
 
         .metrics-row {
             display: flex;
-            gap: 8px;
             flex-wrap: wrap;
-            align-items: center;
+            gap: 8px;
         }
 
         .metric-pill {
-            font-size: 0.76rem;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(147, 197, 253, 0.24);
+            font-size: 0.78rem;
+            color: #dbeafe;
             font-weight: 600;
-            padding: 4px 10px;
-            border-radius: 6px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
         }
 
         .preview-frame {
             width: 100%;
-            min-height: 280px;
-            max-height: 440px;
-            background: #09090b;
-            border: 1px solid var(--border);
-            border-radius: 10px;
+            min-height: 360px;
+            max-height: 540px;
+            border-radius: 14px;
+            border: 1px solid var(--border-glass);
+            background: #02081b;
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: auto;
-            padding: 8px;
+            padding: 10px;
         }
 
         .preview-frame img {
             max-width: 100%;
-            max-height: 410px;
+            max-height: 510px;
             object-fit: contain;
-            border-radius: 6px;
+            border-radius: 8px;
         }
 
         .preview-placeholder {
-            color: var(--text-muted);
-            font-size: 0.86rem;
+            color: var(--text-soft);
+            font-size: 0.88rem;
             text-align: center;
             padding: 20px;
         }
 
         .page-controls {
             display: none;
-            justify-content: space-between;
             align-items: center;
+            justify-content: center;
             gap: 10px;
-            font-size: 0.84rem;
+            font-size: 0.82rem;
             color: var(--text-muted);
         }
 
@@ -539,44 +1087,63 @@
             display: flex;
         }
 
+        .btn-mini {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(147, 197, 253, 0.28);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-mini:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
         .doc-type-override-bar {
             display: none;
             flex-wrap: wrap;
-            gap: 10px;
             align-items: center;
+            gap: 10px;
             padding: 12px;
-            border-radius: 10px;
-            border: 1px solid rgba(245, 158, 11, 0.4);
-            background: rgba(245, 158, 11, 0.08);
+            border-radius: 12px;
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            background: rgba(245, 158, 11, 0.10);
         }
 
         .doc-type-override-bar.visible {
             display: flex;
         }
 
+        /* Editable Fields Table */
         .structured-table-wrap {
-            overflow: auto;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #09090b;
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid var(--border-glass);
         }
 
         .structured-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.84rem;
+            font-size: 0.85rem;
         }
 
         .structured-table th,
         .structured-table td {
-            text-align: left;
             padding: 10px 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-            vertical-align: top;
+            border-bottom: 1px solid rgba(155, 184, 255, 0.12);
+            text-align: left;
+            vertical-align: middle;
         }
 
         .structured-table th {
-            background: var(--surface);
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
             color: var(--text-muted);
             font-weight: 700;
         }
@@ -584,31 +1151,33 @@
         .select-dark,
         .cell-input,
         .form-input {
-            background: #09090b;
-            border: 1px solid var(--border);
+            background: #07133a;
+            border: 1px solid rgba(147, 197, 253, 0.25);
             color: var(--text-main);
-            border-radius: 8px;
-            padding: 8px 10px;
+            border-radius: 10px;
+            padding: 9px 11px;
             font-size: 0.88rem;
+            font-family: inherit;
             outline: none;
         }
 
         .select-dark {
             color-scheme: dark;
-            background-color: #141418;
-            color: #f4f4f5;
+            background-color: #0b1b4f;
+            color: #f8faff;
         }
 
         .select-dark option,
         .select-dark optgroup {
-            background-color: #141418;
-            color: #f4f4f5;
+            background-color: #0b1b4f;
+            color: #f8faff;
         }
 
         .select-dark:focus,
         .cell-input:focus,
         .form-input:focus {
-            border-color: var(--primary);
+            border-color: #7c96ff;
+            box-shadow: 0 0 0 3px rgba(87, 110, 255, 0.22);
         }
 
         .cell-input {
@@ -617,18 +1186,69 @@
         }
 
         .cell-input.state-invalid {
-            border-color: var(--danger);
-            background: rgba(244, 63, 94, 0.08);
+            border-color: var(--rose);
+            background: rgba(244, 63, 94, 0.12);
         }
 
         .cell-input.state-missing,
         .cell-input.state-review {
-            border-color: var(--warning);
-            background: rgba(245, 158, 11, 0.08);
+            border-color: var(--amber);
+            background: rgba(245, 158, 11, 0.10);
         }
 
         .cell-input.state-valid {
-            border-color: rgba(16, 185, 129, 0.45);
+            border-color: rgba(16, 185, 129, 0.5);
+        }
+
+        .date-select-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .date-select-row .select-dark {
+            min-width: 72px;
+            padding: 7px 8px;
+        }
+
+        .period-range-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 240px;
+        }
+
+        .period-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .period-tag {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            min-width: 34px;
+            text-transform: uppercase;
+        }
+
+        .date-select-row.state-invalid .select-dark,
+        .period-range-wrap.state-invalid .select-dark {
+            border-color: var(--rose);
+            background-color: rgba(244, 63, 94, 0.14);
+        }
+
+        .date-select-row.state-missing .select-dark,
+        .period-range-wrap.state-missing .select-dark {
+            border-color: var(--amber);
+            background-color: rgba(245, 158, 11, 0.12);
+        }
+
+        .date-select-row.state-valid .select-dark,
+        .period-range-wrap.state-valid .select-dark {
+            border-color: rgba(16, 185, 129, 0.5);
         }
 
         .helper-note {
@@ -643,11 +1263,11 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
-            padding-top: 8px;
-            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 10px;
+            border-top: 1px solid rgba(155, 184, 255, 0.14);
         }
 
-        /* Step 4: Prefilled Loan Application */
+        /* Loan Application Stage */
         .loan-stage {
             display: none;
             flex-direction: column;
@@ -671,45 +1291,32 @@
         }
 
         .prefill-box {
-            background: #09090b;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(155, 184, 255, 0.2);
+            border-radius: 14px;
+            padding: 13px;
             display: flex;
             flex-direction: column;
             gap: 4px;
         }
 
         .prefill-label {
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            letter-spacing: 0.05em;
+            font-weight: 700;
         }
 
         .prefill-val {
-            font-size: 0.98rem;
+            font-size: 1rem;
             font-weight: 700;
-            color: var(--text-main);
+            color: #ffffff;
         }
 
         .prefill-src {
             font-size: 0.74rem;
-            color: #a7f3d0;
-        }
-
-        .prefill-edit-panel {
-            display: none;
-            flex-direction: column;
-            gap: 12px;
-            padding: 14px;
-            border-radius: 12px;
-            border: 1px solid rgba(99, 102, 241, 0.45);
-            background: rgba(99, 102, 241, 0.08);
-        }
-
-        .prefill-edit-panel.visible {
-            display: flex;
+            color: #6ee7b7;
         }
 
         .input-grid {
@@ -731,17 +1338,17 @@
         .input-group label {
             font-size: 0.84rem;
             font-weight: 600;
-            color: var(--text-muted);
+            color: #dbeafe;
         }
 
         .readonly-notice-box {
-            background: #09090b;
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 12px 14px;
+            background: rgba(5, 15, 48, 0.78);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 14px;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 8px;
         }
 
         .chip-group {
@@ -758,49 +1365,27 @@
             display: block;
             text-align: center;
             padding: 10px 8px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: #09090b;
+            border-radius: 12px;
+            border: 1px solid rgba(147, 197, 253, 0.22);
+            background: rgba(7, 19, 58, 0.8);
             color: var(--text-muted);
             cursor: pointer;
             font-size: 0.78rem;
             font-weight: 700;
+            transition: all 0.15s ease;
         }
 
         .chip-option input[type="radio"]:checked+label {
-            border-color: var(--primary);
-            background: rgba(99, 102, 241, 0.18);
-            color: #fff;
-        }
-
-        .submission-card {
-            display: none;
-            padding: 18px;
-            border-radius: 14px;
-            border: 1px solid rgba(16, 185, 129, 0.5);
-            background: rgba(16, 185, 129, 0.08);
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .submission-card.visible {
-            display: flex;
-        }
-
-        .predict-actions-bar {
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-            padding-top: 8px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-color: #8ea2ff;
+            background: linear-gradient(135deg, rgba(104, 126, 255, 0.35), rgba(68, 87, 235, 0.25));
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(68, 87, 235, 0.28);
         }
 
         .prediction-result-card {
             display: none;
             padding: 18px;
-            border-radius: 14px;
+            border-radius: 16px;
             flex-direction: column;
             gap: 12px;
         }
@@ -811,29 +1396,320 @@
 
         .prediction-result-card.approved {
             border: 1px solid rgba(16, 185, 129, 0.55);
-            background: rgba(16, 185, 129, 0.10);
+            background: rgba(16, 185, 129, 0.12);
         }
 
         .prediction-result-card.rejected {
             border: 1px solid rgba(244, 63, 94, 0.55);
-            background: rgba(244, 63, 94, 0.10);
+            background: rgba(244, 63, 94, 0.12);
         }
 
-        .prediction-reason-box {
-            padding: 12px 14px;
-            border-radius: 10px;
-            background: rgba(9, 9, 11, 0.65);
-            border: 1px solid var(--border);
-            font-size: 0.9rem;
-            line-height: 1.5;
-            color: var(--text-main);
+        /* =========================================
+           ANIMATIONS & HOVER EFFECTS EVERYWHERE
+           ========================================= */
+        @keyframes fadeUpIn {
+            from {
+                opacity: 0;
+                transform: translateY(22px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes floatBadgeLeft {
+            0%, 100% { transform: rotate(-8deg) translateY(0px); }
+            50% { transform: rotate(-6deg) translateY(-10px); }
+        }
+
+        @keyframes floatBadgeRight {
+            0%, 100% { transform: rotate(8deg) translateY(0px); }
+            50% { transform: rotate(6deg) translateY(-10px); }
+        }
+
+        @keyframes subtlePulseGlow {
+            0%, 100% {
+                box-shadow:
+                    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+                    0 12px 30px rgba(74, 94, 240, 0.48);
+            }
+            50% {
+                box-shadow:
+                    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+                    0 16px 40px rgba(96, 128, 255, 0.72);
+            }
+        }
+
+        .hero-title {
+            animation: fadeUpIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .hero-subtitle {
+            animation: fadeUpIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+        }
+
+        .hero-cta-wrap {
+            animation: fadeUpIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+        }
+
+        .phones-showcase {
+            animation: fadeUpIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+        }
+
+        .float-badge {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+        }
+
+        .float-badge-left {
+            animation: floatBadgeLeft 5.5s ease-in-out infinite;
+        }
+
+        .float-badge-right {
+            animation: floatBadgeRight 6s ease-in-out infinite;
+        }
+
+        .float-badge:hover {
+            animation-play-state: paused;
+            border-color: rgba(255, 255, 255, 0.52);
+            box-shadow: 0 26px 54px rgba(3, 10, 34, 0.6), 0 0 28px rgba(87, 110, 255, 0.35);
+        }
+
+        .float-badge-left:hover {
+            transform: rotate(-3deg) translateY(-8px) scale(1.04);
+        }
+
+        .float-badge-right:hover {
+            transform: rotate(3deg) translateY(-8px) scale(1.04);
+        }
+
+        .phone-frame {
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease, border-color 0.45s ease;
+        }
+
+        .phone-left:hover {
+            transform: translateY(6px) rotate(-1deg) scale(1.03);
+            border-color: rgba(147, 197, 253, 0.55);
+            box-shadow: 0 36px 80px rgba(2, 7, 26, 0.85), 0 0 32px rgba(59, 130, 246, 0.3);
+        }
+
+        .phone-center:hover {
+            transform: translateY(-10px) scale(1.03);
+            border-color: rgba(147, 197, 253, 0.65);
+            box-shadow: 0 40px 90px rgba(2, 7, 26, 0.9), 0 0 40px rgba(87, 110, 255, 0.38);
+        }
+
+        .phone-right:hover {
+            transform: translateY(4px) rotate(1deg) scale(1.03);
+            border-color: rgba(147, 197, 253, 0.55);
+            box-shadow: 0 36px 80px rgba(2, 7, 26, 0.85), 0 0 32px rgba(59, 130, 246, 0.3);
+        }
+
+        .brand-logo {
+            transition: transform 0.22s ease, opacity 0.22s ease;
+        }
+
+        .brand-logo .brand-mark {
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+        }
+
+        .brand-logo:hover .brand-mark {
+            transform: rotate(-8deg) scale(1.08);
+            box-shadow: 0 10px 24px rgba(56, 189, 248, 0.55);
+        }
+
+        .btn-pill-glow,
+        .btn-pill-white,
+        .btn-fintech {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-pill-glow:not(:disabled) {
+            animation: subtlePulseGlow 3.6s ease-in-out infinite;
+        }
+
+        .btn-pill-glow::after,
+        .btn-pill-white::after,
+        .btn-fintech::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+            transition: left 0.55s ease;
+            pointer-events: none;
+        }
+
+        .btn-pill-glow:not(:disabled):hover::after,
+        .btn-pill-white:not(:disabled):hover::after,
+        .btn-fintech:not(:disabled):hover::after {
+            left: 140%;
+        }
+
+        .btn-pill-glow:active:not(:disabled),
+        .btn-pill-white:active:not(:disabled),
+        .btn-fintech:active:not(:disabled) {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .bento-card {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
+        }
+
+        .bento-card .bento-num {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+        }
+
+        .bento-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(147, 197, 253, 0.48);
+            background: rgba(11, 28, 82, 0.85);
+            box-shadow: 0 20px 44px rgba(2, 8, 28, 0.55), 0 0 24px rgba(87, 110, 255, 0.2);
+        }
+
+        .bento-card:hover .bento-num {
+            transform: scale(1.1) rotate(-4deg);
+            box-shadow: 0 8px 20px rgba(87, 110, 255, 0.5);
+        }
+
+        .section-block,
+        .stage-card,
+        .review-drawer.visible {
+            animation: fadeUpIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .step-pill {
+            transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+        }
+
+        .step-pill:not(:disabled):hover {
+            transform: translateY(-2px);
+            border-color: rgba(147, 197, 253, 0.55);
+            background: rgba(20, 46, 120, 0.55);
+            box-shadow: 0 10px 24px rgba(3, 10, 34, 0.35);
+        }
+
+        .idp-card,
+        .review-mini-card,
+        .prefill-box,
+        .readonly-notice-box,
+        .upload-bar {
+            transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+        }
+
+        .idp-card:hover,
+        .review-mini-card:hover {
+            border-color: rgba(155, 184, 255, 0.38);
+            box-shadow: 0 14px 32px rgba(2, 8, 28, 0.42);
+        }
+
+        .prefill-box:hover {
+            transform: translateY(-3px);
+            border-color: rgba(147, 197, 253, 0.45);
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 22px rgba(3, 10, 34, 0.3);
+        }
+
+        .upload-bar:hover {
+            border-color: rgba(147, 197, 253, 0.75);
+            background: rgba(9, 24, 72, 0.85);
+            box-shadow: inset 0 0 24px rgba(87, 110, 255, 0.14);
+        }
+
+        .structured-table tbody tr {
+            transition: background-color 0.18s ease;
+        }
+
+        .structured-table tbody tr:hover {
+            background-color: rgba(87, 110, 255, 0.10);
+        }
+
+        .chip-option label {
+            transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .chip-option label:hover {
+            transform: translateY(-2px);
+            border-color: rgba(147, 197, 253, 0.55);
+            color: #ffffff;
+            background: rgba(24, 52, 132, 0.65);
+        }
+
+        .metric-pill,
+        .status-badge,
+        .btn-mini {
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+        }
+
+        .metric-pill:hover,
+        .status-badge:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-mini:not(:disabled):hover {
+            transform: translateY(-1px);
+            background: rgba(255, 255, 255, 0.16);
+            border-color: rgba(147, 197, 253, 0.55);
+        }
+
+        .select-dark,
+        .cell-input,
+        .form-input {
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+
+        .select-dark:hover,
+        .cell-input:hover,
+        .form-input:hover {
+            border-color: rgba(147, 197, 253, 0.45);
+        }
+
+        .reveal-on-scroll {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .reveal-on-scroll.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .float-badge {
+                position: static;
+                transform: none;
+                margin: 0 auto 14px;
+                width: fit-content;
+            }
+            .phones-showcase {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            .phone-left,
+            .phone-right {
+                transform: none;
+            }
+            .bento-grid {
+                grid-template-columns: 1fr;
+            }
         }
 
         @media (max-width: 920px) {
             .stepper-card {
                 grid-template-columns: 1fr 1fr;
             }
-
             .doc-workspace,
             .loan-grid,
             .review-grid,
@@ -841,371 +1717,678 @@
             .input-grid {
                 grid-template-columns: 1fr;
             }
+            .nav-links {
+                display: none;
+            }
         }
     </style>
 </head>
 
 <body>
-    <div class="page-shell">
 
-        <header class="top-header">
-            <div class="brand-title">
-                <span class="brand-dot"></span>
-                <span>AI Loan Origination &amp; Document Intelligence</span>
-            </div>
-            <div class="header-actions">
-                <button type="button" class="btn-fintech btn-fintech-secondary" id="toggleReviewBtn">
-                    Review Verified Documents (0/3)
+    <!-- =========================================
+         LANDING PAGE VIEW (FINCREDIX HERO & OVERVIEW)
+         ========================================= -->
+    <div id="landingPageView">
+        <div class="fin-container">
+            <header class="fin-navbar">
+                <button type="button" class="brand-logo" id="landingBrandBtn">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path d="M4 15.5C7 9.5 13 6 20 5C17.5 10.5 14 14.5 9.5 16.5L13 19L4 15.5Z" fill="#fff"/>
+                        </svg>
+                    </span>
+                    <span>FinCredix</span>
                 </button>
-                <button type="button" class="btn-fintech btn-fintech-secondary" id="resetWorkflowBtn">
-                    Start Over
-                </button>
-            </div>
-        </header>
 
-        <!-- 4-STEP PROGRESS INDICATOR -->
-        <nav class="stepper-card" aria-label="Loan verification workflow progress">
-            <button type="button" class="step-pill active" id="nav-salary_slip" data-step="salary_slip">
-                <span class="step-num" id="num-salary_slip">1</span>
-                <span class="step-meta">
-                    <span class="step-name">Salary Slip</span>
-                    <span class="step-sub" id="sub-salary_slip">Current Step</span>
-                </span>
-            </button>
-            <button type="button" class="step-pill" id="nav-bank_statement" data-step="bank_statement" disabled>
-                <span class="step-num" id="num-bank_statement">2</span>
-                <span class="step-meta">
-                    <span class="step-name">Bank Statement</span>
-                    <span class="step-sub" id="sub-bank_statement">Locked</span>
-                </span>
-            </button>
-            <button type="button" class="step-pill" id="nav-pan_card" data-step="pan_card" disabled>
-                <span class="step-num" id="num-pan_card">3</span>
-                <span class="step-meta">
-                    <span class="step-name">PAN Card</span>
-                    <span class="step-sub" id="sub-pan_card">Locked</span>
-                </span>
-            </button>
-            <button type="button" class="step-pill" id="nav-loan_application" data-step="loan_application" disabled>
-                <span class="step-num" id="num-loan_application">4</span>
-                <span class="step-meta">
-                    <span class="step-name">Loan Application</span>
-                    <span class="step-sub" id="sub-loan_application">Locked</span>
-                </span>
-            </button>
-        </nav>
+                <nav class="nav-links" aria-label="Primary landing navigation">
+                    <a href="#landingPageView" class="nav-link active">Home</a>
+                    <a href="#features" class="nav-link">Features</a>
+                    <a href="#how-it-works" class="nav-link">How It Works</a>
+                </nav>
 
-        <!-- COLLAPSIBLE VERIFIED SUMMARY DRAWER -->
-        <section class="review-drawer" id="verifiedReviewDrawer" aria-label="Saved document summary">
-            <div class="idp-card-head">
-                <span class="idp-card-title">Verified Document Summary (Masked &amp; Saved Server-Side)</span>
-                <span class="helper-note">Click any unlocked step above to revisit or edit its document.</span>
-            </div>
-            <div class="review-grid" id="verifiedReviewGrid"></div>
-        </section>
-
-        <!-- ACTIVE STEP 1 / 2 / 3 DOCUMENT VERIFICATION VIEW -->
-        <section class="stage-card" id="documentStepSection">
-            <div class="section-head">
-                <div>
-                    <h1 class="section-title" id="stepHeading">Step 1 of 3 — Upload Salary Slip</h1>
-                    <p class="section-subtitle" id="stepSubtitle">
-                        Upload your Salary Slip (PDF, JPG, JPEG, or PNG; max 10 MB). All required fields must be valid
-                        before proceeding to the Bank Statement step.
-                    </p>
-                </div>
-                <span class="status-badge" id="stepStatusBadge">Awaiting upload</span>
-            </div>
-
-            <div class="upload-bar">
-                <div class="file-input-wrap">
-                    <label for="docFileInput" id="docFileLabel">Select Salary Slip Document (PDF, JPG, JPEG, PNG)</label>
-                    <input type="file" id="docFileInput"
-                        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
-                    <div class="file-meta-line" id="selectedFileMeta">No document selected.</div>
-                </div>
-                <div class="upload-actions">
-                    <button type="button" class="btn-fintech btn-fintech-primary" id="uploadAnalyzeBtn" disabled>
-                        Upload &amp; Verify Document
+                <div class="nav-actions">
+                    <button type="button" class="btn-pill-white" id="navStartAppBtn">
+                        Start Application
+                        <span aria-hidden="true">→</span>
                     </button>
                 </div>
+            </header>
+
+            <section class="hero-section">
+                <h1 class="hero-title">Finance Made Simple.<br>Loans Made Faster.</h1>
+                <p class="hero-subtitle">
+                    Everything you need to verify Salary Slips, Bank Statements &amp; PAN Cards, compute risk grades, and receive instant AI loan decisions — all in one platform.
+                </p>
+
+                <div class="hero-cta-wrap">
+                    <button type="button" class="btn-pill-glow" id="getStartedBtn">
+                        <span id="getStartedLabel">Get Started</span>
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </div>
+
+                <div class="hero-stage">
+                    <div class="float-badge float-badge-left" aria-hidden="true">
+                        <span class="float-icon-pill">₹</span>
+                        <div>
+                            <div class="float-kicker">Verified Annual Income</div>
+                            <div class="float-metric">₹10,20,000 <span class="float-delta">100% OCR</span></div>
+                        </div>
+                    </div>
+
+                    <div class="float-badge float-badge-right" aria-hidden="true">
+                        <div class="float-split">
+                            <div>
+                                <div class="float-kicker">Interest Rate</div>
+                                <div class="float-metric">7.49%</div>
+                            </div>
+                            <div>
+                                <div class="float-kicker">Risk Grade</div>
+                                <div class="float-metric">Grade A</div>
+                            </div>
+                        </div>
+                        <div class="float-white-chip">98% Chance of Approval</div>
+                    </div>
+
+                    <div class="phones-showcase" aria-hidden="true">
+                        <!-- Left Tilted Phone -->
+                        <div class="phone-frame phone-left">
+                            <div class="phone-screen">
+                                <div class="phone-statusbar">
+                                    <span>9:41</span>
+                                    <span>OCR Ready</span>
+                                </div>
+                                <div style="display:flex;justify-content:center;align-items:center;padding:12px 0;">
+                                    <svg width="136" height="136" viewBox="0 0 140 140" fill="none">
+                                        <circle cx="66" cy="70" r="46" fill="#2563eb"/>
+                                        <path d="M66 24A46 46 0 0 1 112 70H66V24Z" fill="#60a5fa"/>
+                                        <rect x="82" y="54" width="42" height="54" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+                                        <rect x="90" y="63" width="26" height="10" rx="4" fill="#1e40af"/>
+                                        <circle cx="95" cy="84" r="3.5" fill="#1d4ed8"/>
+                                        <circle cx="105" cy="84" r="3.5" fill="#1d4ed8"/>
+                                        <circle cx="115" cy="84" r="3.5" fill="#1d4ed8"/>
+                                        <circle cx="95" cy="95" r="3.5" fill="#1d4ed8"/>
+                                        <circle cx="105" cy="95" r="3.5" fill="#1d4ed8"/>
+                                        <circle cx="115" cy="95" r="3.5" fill="#1d4ed8"/>
+                                    </svg>
+                                </div>
+                                <div style="color:#fff;text-align:center;">
+                                    <div style="font-weight:800;font-size:1.05rem;line-height:1.25;">Instant Document<br>Verification</div>
+                                    <div style="font-size:0.72rem;color:rgba(226,236,255,0.85);margin-top:6px;">
+                                        Salary Slip, Bank Statement &amp; PAN verified in seconds.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Center Hero Phone -->
+                        <div class="phone-frame phone-center">
+                            <div class="phone-screen">
+                                <div class="phone-statusbar">
+                                    <span>9:41</span>
+                                    <div class="phone-notch"></div>
+                                    <span>5G</span>
+                                </div>
+
+                                <div class="phone-center-greeting">
+                                    <div style="display:flex;align-items:center;gap:10px;">
+                                        <span class="avatar-circle">AI</span>
+                                        <div>
+                                            <div style="font-size:0.7rem;color:#64748b;">Good morning,</div>
+                                            <div style="font-size:0.95rem;font-weight:800;color:#0b1947;">Verified Applicant</div>
+                                        </div>
+                                    </div>
+                                    <span class="bell-circle">✓</span>
+                                </div>
+
+                                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.86rem;font-weight:800;">
+                                    <span>Loan Origination</span>
+                                    <span style="color:#2563eb;font-size:0.74rem;">INR Only</span>
+                                </div>
+
+                                <div class="phone-loan-card">
+                                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                                        <span class="phone-pill-active">Verified Profile</span>
+                                        <span style="color:#1d4ed8;font-weight:800;">→</span>
+                                    </div>
+                                    <div style="font-weight:800;font-size:0.98rem;">Personal Loan</div>
+                                    <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:#64748b;">
+                                        <div>
+                                            <div>Requested</div>
+                                            <div style="font-size:1.1rem;font-weight:800;color:#0b1947;">₹1,50,000</div>
+                                        </div>
+                                        <div style="text-align:right;">
+                                            <div>Assigned Rate</div>
+                                            <div style="font-size:0.96rem;font-weight:800;color:#1d4ed8;">7.49% p.a.</div>
+                                        </div>
+                                    </div>
+                                    <div class="phone-progress-track">
+                                        <div class="phone-progress-fill"></div>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;font-size:0.68rem;color:#64748b;font-weight:600;">
+                                        <span>3/3 Docs Verified</span>
+                                        <span>Grade A • Low Risk</span>
+                                    </div>
+                                </div>
+
+                                <div style="text-align:left;font-size:0.82rem;font-weight:800;">Verification Steps</div>
+                                <div class="quick-actions-grid">
+                                    <div class="quick-tile">Salary Slip</div>
+                                    <div class="quick-tile">Bank Stmt</div>
+                                    <div class="quick-tile">PAN Card</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Tilted Phone -->
+                        <div class="phone-frame phone-right">
+                            <div class="phone-screen">
+                                <div class="phone-statusbar">
+                                    <span>9:41</span>
+                                    <div class="phone-notch" style="width:64px;height:16px;"></div>
+                                    <span>5G</span>
+                                </div>
+                                <div style="font-size:0.82rem;font-weight:800;text-align:center;">Apply for Loan</div>
+                                <div style="font-size:0.7rem;font-weight:700;text-align:left;color:#334155;">Select Loan Intent</div>
+                                <div class="intent-mini-grid">
+                                    <div class="intent-mini-chip active">Personal</div>
+                                    <div class="intent-mini-chip">Medical</div>
+                                    <div class="intent-mini-chip">Education</div>
+                                </div>
+                                <div class="phone-loan-card" style="padding:12px;gap:6px;">
+                                    <div style="display:flex;justify-content:space-between;font-size:0.74rem;font-weight:700;">
+                                        <span>Loan Amount</span>
+                                        <span style="color:#1d4ed8;">₹1,50,000</span>
+                                    </div>
+                                    <div class="phone-progress-track">
+                                        <div class="phone-progress-fill" style="width:52%;"></div>
+                                    </div>
+                                    <div style="display:flex;justify-content:space-between;font-size:0.64rem;color:#64748b;">
+                                        <span>₹10,000</span>
+                                        <span>₹50,00,000</span>
+                                    </div>
+                                </div>
+                                <div style="font-size:0.7rem;font-weight:700;text-align:left;color:#334155;">Employment History</div>
+                                <div class="tenure-mini-grid">
+                                    <div class="tenure-mini-chip">1 yr</div>
+                                    <div class="tenure-mini-chip active">3 yrs</div>
+                                    <div class="tenure-mini-chip">5 yrs</div>
+                                    <div class="tenure-mini-chip">10 yrs</div>
+                                </div>
+                                <div style="margin-top:auto;background:#1e40af;color:#fff;border-radius:12px;padding:10px;font-size:0.76rem;font-weight:700;text-align:center;">
+                                    Predict Loan →
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="landing-sections">
+                <section class="section-block reveal-on-scroll" id="features">
+                    <span class="section-kicker">Document Intelligence</span>
+                    <h2 class="block-heading">Built for Verified, Transparent Decisions</h2>
+                    <p class="block-sub">
+                        Every application passes through sequential document verification, structured field validation, and deterministic INR risk grading before ML inference runs.
+                    </p>
+                    <div class="bento-grid">
+                        <div class="bento-card">
+                            <span class="bento-num">01</span>
+                            <div class="bento-title">Automated OCR &amp; Preview</div>
+                            <div class="bento-desc">
+                                Upload PDF or image documents for Salary Slips, Bank Statements, and PAN Cards with interactive page preview and instant field extraction.
+                            </div>
+                        </div>
+                        <div class="bento-card">
+                            <span class="bento-num">02</span>
+                            <div class="bento-title">Standardized Date Pickers</div>
+                            <div class="bento-desc">
+                                Choose pay periods, statement date ranges, DOB, and tenure directly from structured dropdowns while entering exact INR payment amounts.
+                            </div>
+                        </div>
+                        <div class="bento-card">
+                            <span class="bento-num">03</span>
+                            <div class="bento-title">Explainable AI Prediction</div>
+                            <div class="bento-desc">
+                                Instant Random Forest approval decision with confidence score, rejection risk, assigned grade, and factor-by-factor impact breakdown.
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="section-block reveal-on-scroll" id="how-it-works">
+                    <span class="section-kicker">How It Works</span>
+                    <h2 class="block-heading">Three Verified Steps to Your Loan Decision</h2>
+                    <p class="block-sub">
+                        Start with your documents once — your verified profile automatically populates your loan application in INR.
+                    </p>
+                    <div class="bento-grid">
+                        <div class="bento-card">
+                            <span class="bento-num">1</span>
+                            <div class="bento-title">Verify Salary &amp; Bank Proof</div>
+                            <div class="bento-desc">
+                                Confirm your net salary, payment frequency, statement period, and closing balance with side-by-side preview and field validation.
+                            </div>
+                        </div>
+                        <div class="bento-card">
+                            <span class="bento-num">2</span>
+                            <div class="bento-title">Confirm Identity (PAN)</div>
+                            <div class="bento-desc">
+                                Validate your PAN format and date of birth with masked PAN protection and automatic age computation.
+                            </div>
+                        </div>
+                        <div class="bento-card" id="risk-ai">
+                            <span class="bento-num">3</span>
+                            <div class="bento-title">Predict Loan Instantly</div>
+                            <div class="bento-desc">
+                                Enter your requested loan amount, select employment and credit history years, and view your full decision on the prediction page.
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:26px;display:flex;justify-content:center;">
+                        <button type="button" class="btn-pill-glow" id="bottomGetStartedBtn">
+                            Launch Loan Origination →
+                        </button>
+                    </div>
+                </section>
             </div>
+        </div>
+    </div>
 
-            <div class="alert-box error" id="stepErrorBox"></div>
-            <div class="alert-box warning" id="stepWarningBox"></div>
-            <div class="alert-box success" id="stepSuccessBox"></div>
+    <!-- =========================================
+         INTERACTIVE WORKFLOW WORKSPACE VIEW
+         ========================================= -->
+    <div id="workflowAppView">
+        <div class="page-shell">
 
-            <div class="doc-workspace" id="docWorkspace">
-                <!-- Left: Document Preview -->
-                <div class="idp-card">
-                    <div class="idp-card-head">
-                        <span class="idp-card-title">Document Preview</span>
-                        <div class="metrics-row">
-                            <span class="metric-pill" id="metaKindPill">Type: --</span>
-                            <span class="metric-pill" id="metaPagesPill">Pages: --</span>
-                        </div>
+            <header class="fin-navbar">
+                <button type="button" class="brand-logo" id="workspaceHomeBtn" title="Back to Home">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                            <path d="M4 15.5C7 9.5 13 6 20 5C17.5 10.5 14 14.5 9.5 16.5L13 19L4 15.5Z" fill="#fff"/>
+                        </svg>
+                    </span>
+                    <span>FinCredix</span>
+                </button>
+
+                <div class="nav-actions">
+                    <button type="button" class="btn-fintech btn-fintech-secondary" id="backToLandingBtn">
+                        Home
+                    </button>
+                    <button type="button" class="btn-fintech btn-fintech-secondary" id="toggleReviewBtn">
+                        Review Verified Documents (0/3)
+                    </button>
+                    <button type="button" class="btn-pill-white" id="resetWorkflowBtn" style="padding:9px 18px;font-size:0.86rem;">
+                        Start Over
+                    </button>
+                </div>
+            </header>
+
+            <!-- 4-STAGE PROGRESS INDICATOR -->
+            <nav class="stepper-card" aria-label="Loan verification workflow progress">
+                <button type="button" class="step-pill active" id="nav-salary_slip" data-step="salary_slip">
+                    <span class="step-num" id="num-salary_slip">1</span>
+                    <span class="step-meta">
+                        <span class="step-name">Salary Slip</span>
+                        <span class="step-sub" id="sub-salary_slip">Current Step</span>
+                    </span>
+                </button>
+                <button type="button" class="step-pill" id="nav-bank_statement" data-step="bank_statement" disabled>
+                    <span class="step-num" id="num-bank_statement">2</span>
+                    <span class="step-meta">
+                        <span class="step-name">Bank Statement</span>
+                        <span class="step-sub" id="sub-bank_statement">Locked</span>
+                    </span>
+                </button>
+                <button type="button" class="step-pill" id="nav-pan_card" data-step="pan_card" disabled>
+                    <span class="step-num" id="num-pan_card">3</span>
+                    <span class="step-meta">
+                        <span class="step-name">PAN Card</span>
+                        <span class="step-sub" id="sub-pan_card">Locked</span>
+                    </span>
+                </button>
+                <button type="button" class="step-pill" id="nav-loan_application" data-step="loan_application" disabled>
+                    <span class="step-num" id="num-loan_application">4</span>
+                    <span class="step-meta">
+                        <span class="step-name">Loan Application</span>
+                        <span class="step-sub" id="sub-loan_application">Locked</span>
+                    </span>
+                </button>
+            </nav>
+
+            <!-- COLLAPSIBLE VERIFIED SUMMARY DRAWER -->
+            <section class="review-drawer" id="verifiedReviewDrawer" aria-label="Saved document summary">
+                <div class="idp-card-head">
+                    <span class="idp-card-title">Verified Document Summary (Masked &amp; Saved Server-Side)</span>
+                    <span class="helper-note">Click any unlocked step above to revisit or edit its document.</span>
+                </div>
+                <div class="review-grid" id="verifiedReviewGrid"></div>
+            </section>
+
+            <!-- ACTIVE DOCUMENT VERIFICATION VIEW -->
+            <section class="stage-card" id="documentStepSection">
+                <div class="section-head">
+                    <div>
+                        <h1 class="section-title" id="stepHeading">Step 1 of 3 — Upload Salary Slip</h1>
+                        <p class="section-subtitle" id="stepSubtitle">
+                            Upload your Salary Slip (PDF, JPG, JPEG, or PNG; max 10 MB). All required fields must be valid
+                            before proceeding to the Bank Statement step.
+                        </p>
                     </div>
-                    <div class="preview-frame" id="previewFrame">
-                        <div class="preview-placeholder" id="previewPlaceholder">
-                            Upload a document to preview it here.
-                        </div>
-                        <img id="previewImage" alt="Uploaded document preview" style="display: none;">
+                    <span class="status-badge" id="stepStatusBadge">Awaiting upload</span>
+                </div>
+
+                <div class="upload-bar">
+                    <div class="file-input-wrap">
+                        <label for="docFileInput" id="docFileLabel">Select Salary Slip Document (PDF, JPG, JPEG, PNG)</label>
+                        <input type="file" id="docFileInput"
+                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+                        <div class="file-meta-line" id="selectedFileMeta">No document selected.</div>
                     </div>
-                    <div class="page-controls" id="pageControls">
-                        <button type="button" class="btn-mini" id="prevPageBtn">Previous Page</button>
-                        <span id="pageIndicator">Page 1 of 1</span>
-                        <button type="button" class="btn-mini" id="nextPageBtn">Next Page</button>
+                    <div class="upload-actions">
+                        <button type="button" class="btn-fintech btn-fintech-primary" id="uploadAnalyzeBtn" disabled>
+                            Upload &amp; Verify Document
+                        </button>
                     </div>
                 </div>
 
-                <!-- Right: Editable Extracted Fields + Per-Field Status -->
-                <div class="idp-card">
-                    <div class="idp-card-head">
-                        <div>
-                            <span class="idp-card-title">Extracted Information &amp; Field Validation</span>
-                            <div class="helper-note" id="fieldsGuideNote">
-                                Verify or correct fields below. Revalidate after making manual edits.
+                <div class="alert-box error" id="stepErrorBox"></div>
+                <div class="alert-box warning" id="stepWarningBox"></div>
+                <div class="alert-box success" id="stepSuccessBox"></div>
+
+                <div class="doc-workspace" id="docWorkspace">
+                    <!-- Left: Document Preview -->
+                    <div class="idp-card">
+                        <div class="idp-card-head">
+                            <span class="idp-card-title">Document Preview</span>
+                            <div class="metrics-row">
+                                <span class="metric-pill" id="metaKindPill">Type: --</span>
+                                <span class="metric-pill" id="metaPagesPill">Pages: --</span>
                             </div>
                         </div>
-                        <span class="status-badge" id="classificationBadge">--</span>
+                        <div class="preview-frame" id="previewFrame">
+                            <div class="preview-placeholder" id="previewPlaceholder">
+                                Upload a document to preview it here.
+                            </div>
+                            <img id="previewImage" alt="Uploaded document preview" style="display: none;">
+                        </div>
+                        <div class="page-controls" id="pageControls">
+                            <button type="button" class="btn-mini" id="prevPageBtn">Previous Page</button>
+                            <span id="pageIndicator">Page 1 of 1</span>
+                            <button type="button" class="btn-mini" id="nextPageBtn">Next Page</button>
+                        </div>
                     </div>
 
-                    <!-- Shown only when classifier does not match expected step document type -->
-                    <div class="doc-type-override-bar" id="docTypeOverrideBar">
-                        <span class="helper-note" style="color:#fde68a;" id="docTypeMismatchMsg"></span>
-                        <select id="manualDocTypeSelect" class="select-dark" aria-label="Correct document type">
-                            <option value="Salary Slip">Salary Slip</option>
-                            <option value="Bank Statement">Bank Statement</option>
-                            <option value="PAN Card">PAN Card</option>
-                            <option value="Unknown Document">Unknown Document</option>
-                        </select>
-                        <button type="button" class="btn-fintech btn-fintech-secondary" id="applyDocTypeBtn">
-                            Apply Document Type
-                        </button>
+                    <!-- Right: Editable Extracted Fields + Per-Field Status -->
+                    <div class="idp-card">
+                        <div class="idp-card-head">
+                            <div>
+                                <span class="idp-card-title">Extracted Information &amp; Field Validation</span>
+                                <div class="helper-note" id="fieldsGuideNote">
+                                    Verify or correct fields below. Revalidate after making manual edits.
+                                </div>
+                            </div>
+                            <span class="status-badge" id="classificationBadge">--</span>
+                        </div>
+
+                        <!-- Shown only when classifier does not match expected step document type -->
+                        <div class="doc-type-override-bar" id="docTypeOverrideBar">
+                            <span class="helper-note" style="color:#fde68a;" id="docTypeMismatchMsg"></span>
+                            <select id="manualDocTypeSelect" class="select-dark" aria-label="Correct document type">
+                                <option value="Salary Slip">Salary Slip</option>
+                                <option value="Bank Statement">Bank Statement</option>
+                                <option value="PAN Card">PAN Card</option>
+                                <option value="Unknown Document">Unknown Document</option>
+                            </select>
+                            <button type="button" class="btn-fintech btn-fintech-secondary" id="applyDocTypeBtn">
+                                Apply Document Type
+                            </button>
+                        </div>
+
+                        <div class="structured-table-wrap">
+                            <table class="structured-table">
+                                <thead>
+                                    <tr>
+                                        <th>Field</th>
+                                        <th>Value (Editable)</th>
+                                        <th>Validation Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="extractedFieldsBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="step-footer-actions">
+                            <button type="button" class="btn-fintech btn-fintech-secondary" id="revalidateStepBtn">
+                                Revalidate Corrections
+                            </button>
+                            <button type="button" class="btn-fintech btn-fintech-success" id="saveContinueBtn" disabled>
+                                Save &amp; Continue
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LOAN APPLICATION FORM (LOCKED UNTIL ALL 3 DOCUMENTS ARE VERIFIED) -->
+            <section class="stage-card loan-stage" id="loanApplicationSection">
+                <div class="section-head">
+                    <div>
+                        <h2 class="section-title">Loan Application Form</h2>
+                    </div>
+                    <span class="status-badge valid">All 3 Documents Verified</span>
+                </div>
+
+                <div class="alert-box error" id="loanErrorBox"></div>
+                <div class="alert-box success" id="loanSuccessBox"></div>
+
+                <div class="loan-grid">
+                    <!-- Left Column: Verified & Prefilled Summary -->
+                    <div class="idp-card">
+                        <div class="idp-card-head">
+                            <span class="idp-card-title">Verified Applicant &amp; Financial Profile</span>
+                        </div>
+
+                        <div class="prefill-list">
+                            <div class="prefill-box">
+                                <span class="prefill-label">Applicant Name</span>
+                                <span class="prefill-val" id="pf_name">--</span>
+                                <span class="prefill-src">Source: Verified PAN Card</span>
+                            </div>
+                            <div class="prefill-box">
+                                <span class="prefill-label">Calculated Age</span>
+                                <span class="prefill-val" id="pf_age">--</span>
+                                <span class="prefill-src" id="pf_dob_note">From verified DOB</span>
+                            </div>
+                            <div class="prefill-box">
+                                <span class="prefill-label">Annual Income</span>
+                                <span class="prefill-val" id="pf_annual_income">--</span>
+                                <span class="prefill-src" id="pf_income_note">From verified Salary Slip</span>
+                            </div>
+                            <div class="prefill-box">
+                                <span class="prefill-label">Employer Information</span>
+                                <span class="prefill-val" id="pf_employer">--</span>
+                                <span class="prefill-src" id="pf_emp_id_note">Source: Verified Salary Slip</span>
+                            </div>
+                            <div class="prefill-box">
+                                <span class="prefill-label">Verified PAN (Masked)</span>
+                                <span class="prefill-val" id="pf_pan_masked">--</span>
+                                <span class="prefill-src">Masked for security</span>
+                            </div>
+                            <div class="prefill-box">
+                                <span class="prefill-label">Bank Closing Balance</span>
+                                <span class="prefill-val" id="pf_bank_balance">--</span>
+                                <span class="prefill-src" id="pf_bank_note">Source: Verified Bank Statement</span>
+                            </div>
+                        </div>
+
                     </div>
 
-                    <div class="structured-table-wrap">
+                    <!-- Right Column: Remaining Loan Inputs + Live Risk Scorecard -->
+                    <form id="loanApplicationForm" class="idp-card">
+                        <span class="idp-card-title">Remaining Loan &amp; Credit Inputs</span>
+
+                        <div class="input-grid">
+                            <div class="input-group">
+                                <label for="f_loan_amnt">Requested Loan Amount (₹ INR)</label>
+                                <input type="number" id="f_loan_amnt" name="loan_amnt" class="form-input" min="1"
+                                    step="any" required placeholder="e.g. 150000">
+                            </div>
+
+                            <div class="input-group">
+                                <label for="f_emp_length">Current Employment Length (Years)</label>
+                                <select id="f_emp_length" name="person_emp_length" class="select-dark form-input" required>
+                                    <option value="0">0 Years (&lt; 1 yr)</option>
+                                    <option value="0.5">0.5 Years (6 months)</option>
+                                    <option value="1">1 Year</option>
+                                    <option value="1.5">1.5 Years</option>
+                                    <option value="2">2 Years</option>
+                                    <option value="3" selected>3 Years</option>
+                                    <option value="4">4 Years</option>
+                                    <option value="5">5 Years</option>
+                                    <option value="6">6 Years</option>
+                                    <option value="7">7 Years</option>
+                                    <option value="8">8 Years</option>
+                                    <option value="9">9 Years</option>
+                                    <option value="10">10 Years</option>
+                                    <option value="12">12 Years</option>
+                                    <option value="15">15 Years</option>
+                                    <option value="20">20 Years</option>
+                                    <option value="25">25 Years</option>
+                                    <option value="30">30 Years</option>
+                                    <option value="35">35 Years</option>
+                                    <option value="40">40 Years</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="f_cred_hist">Credit History Length (Years)</label>
+                                <select id="f_cred_hist" name="cb_person_cred_hist_length" class="select-dark form-input" required>
+                                    <option value="0">0 Years (New to credit)</option>
+                                    <option value="1">1 Year</option>
+                                    <option value="2">2 Years</option>
+                                    <option value="3">3 Years</option>
+                                    <option value="4">4 Years</option>
+                                    <option value="5" selected>5 Years</option>
+                                    <option value="6">6 Years</option>
+                                    <option value="7">7 Years</option>
+                                    <option value="8">8 Years</option>
+                                    <option value="9">9 Years</option>
+                                    <option value="10">10 Years</option>
+                                    <option value="12">12 Years</option>
+                                    <option value="15">15 Years</option>
+                                    <option value="20">20 Years</option>
+                                    <option value="25">25 Years</option>
+                                    <option value="30">30 Years</option>
+                                    <option value="35">35 Years</option>
+                                    <option value="40">40 Years</option>
+                                </select>
+                            </div>
+
+                            <div class="input-group full-w">
+                                <label>Home Ownership</label>
+                                <div class="chip-group">
+                                    <div class="chip-option">
+                                        <input type="radio" name="person_home_ownership" id="h_rent" value="RENT" checked>
+                                        <label for="h_rent">RENT</label>
+                                    </div>
+                                    <div class="chip-option">
+                                        <input type="radio" name="person_home_ownership" id="h_own" value="OWN">
+                                        <label for="h_own">OWN</label>
+                                    </div>
+                                    <div class="chip-option">
+                                        <input type="radio" name="person_home_ownership" id="h_mort" value="MORTGAGE">
+                                        <label for="h_mort">MORTGAGE</label>
+                                    </div>
+                                    <div class="chip-option">
+                                        <input type="radio" name="person_home_ownership" id="h_other" value="OTHER">
+                                        <label for="h_other">OTHER</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="input-group full-w">
+                                <label>Loan Intent</label>
+                                <div class="chip-group">
+                                    <div class="chip-option">
+                                        <input type="radio" name="loan_intent" id="i_edu" value="EDUCATION" checked>
+                                        <label for="i_edu">EDUCATION</label>
+                                    </div>
+                                    <div class="chip-option">
+                                        <input type="radio" name="loan_intent" id="i_med" value="MEDICAL">
+                                        <label for="i_med">MEDICAL</label>
+                                    </div>
+                                    <div class="chip-option">
+                                        <input type="radio" name="loan_intent" id="i_per" value="PERSONAL">
+                                        <label for="i_per">PERSONAL</label>
+                                    </div>
+                                    <div class="chip-option">
+                                        <input type="radio" name="loan_intent" id="i_ven" value="VENTURE">
+                                        <label for="i_ven">VENTURE</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="readonly-notice-box full-w" id="riskGradingBox">
+                                <div class="idp-card-head">
+                                    <span class="status-badge" id="assignedGradeBadge">Awaiting Loan Amount</span>
+                                </div>
+                                <div class="metrics-row" id="riskMetricsRow" style="display: none;">
+                                    <span class="metric-pill" id="riskScorePill">Risk Score: -- / 100</span>
+                                    <span class="metric-pill" id="assignedRatePill">Assigned Interest Rate: --%</span>
+                                    <span class="metric-pill" id="riskTierPill">Tier: --</span>
+                                </div>
+                                <div class="structured-table-wrap" id="riskBreakdownWrap" style="display: none;">
+                                    <table class="structured-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Risk Factor</th>
+                                                <th>Observed Value</th>
+                                                <th>Evaluated Rule</th>
+                                                <th>Points</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="riskBreakdownBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="step-footer-actions" style="justify-content: flex-end;">
+                            <button type="submit" class="btn-pill-glow" id="predictLoanBtn">
+                                Predict Loan →
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="prediction-result-card" id="predictionResultCard">
+                    <div class="idp-card-head">
+                        <span class="idp-card-title" id="predictionResultHeading">Predicted Result:</span>
+                        <span class="status-badge" id="predictionDecisionBadge">--</span>
+                    </div>
+                    <div class="metrics-row">
+                        <span class="metric-pill" id="predictionApprovalPill">Approval Confidence: --%</span>
+                        <span class="metric-pill" id="predictionDefaultPill">Rejection Risk: --%</span>
+                    </div>
+                    <div class="structured-table-wrap" id="predictionFactorsWrap" style="display: none;">
                         <table class="structured-table">
                             <thead>
                                 <tr>
-                                    <th>Field</th>
-                                    <th>Value (Editable)</th>
-                                    <th>Validation Status</th>
+                                    <th>Model Input Factor</th>
+                                    <th>Verified / Calculated Value</th>
+                                    <th>Impact on Decision</th>
                                 </tr>
                             </thead>
-                            <tbody id="extractedFieldsBody"></tbody>
+                            <tbody id="predictionFactorsBody"></tbody>
                         </table>
                     </div>
-
-                    <div class="step-footer-actions">
-                        <button type="button" class="btn-fintech btn-fintech-secondary" id="revalidateStepBtn">
-                            Revalidate Corrections
-                        </button>
-                        <button type="button" class="btn-fintech btn-fintech-success" id="saveContinueBtn" disabled>
-                            Save &amp; Continue
-                        </button>
-                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <!-- LOAN APPLICATION FORM (LOCKED UNTIL ALL 3 DOCUMENTS ARE VERIFIED) -->
-        <section class="stage-card loan-stage" id="loanApplicationSection">
-            <div class="section-head">
-                <div>
-                    <h2 class="section-title">Loan Application Form</h2>
-                </div>
-                <span class="status-badge valid">All 3 Documents Verified</span>
-            </div>
-
-            <div class="alert-box error" id="loanErrorBox"></div>
-            <div class="alert-box success" id="loanSuccessBox"></div>
-
-            <div class="loan-grid">
-                <!-- Left Column: Verified & Prefilled Summary -->
-                <div class="idp-card">
-                    <div class="idp-card-head">
-                        <span class="idp-card-title">Verified Applicant &amp; Financial Profile</span>
-                    </div>
-
-                    <div class="prefill-list">
-                        <div class="prefill-box">
-                            <span class="prefill-label">Applicant Name</span>
-                            <span class="prefill-val" id="pf_name">--</span>
-                            <span class="prefill-src">Source: Verified PAN Card</span>
-                        </div>
-                        <div class="prefill-box">
-                            <span class="prefill-label">Calculated Age</span>
-                            <span class="prefill-val" id="pf_age">--</span>
-                            <span class="prefill-src" id="pf_dob_note">From verified DOB</span>
-                        </div>
-                        <div class="prefill-box">
-                            <span class="prefill-label">Annual Income</span>
-                            <span class="prefill-val" id="pf_annual_income">--</span>
-                            <span class="prefill-src" id="pf_income_note">From verified Salary Slip</span>
-                        </div>
-                        <div class="prefill-box">
-                            <span class="prefill-label">Employer Information</span>
-                            <span class="prefill-val" id="pf_employer">--</span>
-                            <span class="prefill-src" id="pf_emp_id_note">Source: Verified Salary Slip</span>
-                        </div>
-                        <div class="prefill-box">
-                            <span class="prefill-label">Verified PAN (Masked)</span>
-                            <span class="prefill-val" id="pf_pan_masked">--</span>
-                            <span class="prefill-src">Masked for security</span>
-                        </div>
-                        <div class="prefill-box">
-                            <span class="prefill-label">Bank Closing Balance</span>
-                            <span class="prefill-val" id="pf_bank_balance">--</span>
-                            <span class="prefill-src" id="pf_bank_note">Source: Verified Bank Statement</span>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- Right Column: Remaining Loan Inputs + Read-Only Status Notices -->
-                <form id="loanApplicationForm" class="idp-card">
-                    <span class="idp-card-title">Remaining Loan &amp; Credit Inputs</span>
-
-                    <div class="input-grid">
-                        <div class="input-group">
-                            <label for="f_loan_amnt">Requested Loan Amount (₹ INR)</label>
-                            <input type="number" id="f_loan_amnt" name="loan_amnt" class="form-input" min="1000"
-                                step="100" required placeholder="e.g. 150000">
-                        </div>
-
-                        <div class="input-group">
-                            <label for="f_emp_length">Current Employment Length (Years)</label>
-                            <input type="number" id="f_emp_length" name="person_emp_length" class="form-input" min="0"
-                                max="60" step="0.1" value="3.0" required>
-                        </div>
-
-                        <div class="input-group">
-                            <label for="f_cred_hist">Credit History Length (Years)</label>
-                            <input type="number" id="f_cred_hist" name="cb_person_cred_hist_length" class="form-input"
-                                min="0" max="60" step="1" value="5" required>
-                        </div>
-
-                        <div class="input-group">
-                            <label>Loan-to-Income Ratio (loan_to_income_ratio)</label>
-                            <input type="text" id="f_lti_display" class="form-input" readonly value="--">
-                            <span class="helper-note">Computed as Requested Loan / Annual Income (not conventional DTI).</span>
-                        </div>
-
-                        <div class="input-group full-w">
-                            <label>Home Ownership</label>
-                            <div class="chip-group">
-                                <div class="chip-option">
-                                    <input type="radio" name="person_home_ownership" id="h_rent" value="RENT" checked>
-                                    <label for="h_rent">RENT</label>
-                                </div>
-                                <div class="chip-option">
-                                    <input type="radio" name="person_home_ownership" id="h_own" value="OWN">
-                                    <label for="h_own">OWN</label>
-                                </div>
-                                <div class="chip-option">
-                                    <input type="radio" name="person_home_ownership" id="h_mort" value="MORTGAGE">
-                                    <label for="h_mort">MORTGAGE</label>
-                                </div>
-                                <div class="chip-option">
-                                    <input type="radio" name="person_home_ownership" id="h_other" value="OTHER">
-                                    <label for="h_other">OTHER</label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="input-group full-w">
-                            <label>Loan Intent</label>
-                            <div class="chip-group">
-                                <div class="chip-option">
-                                    <input type="radio" name="loan_intent" id="i_edu" value="EDUCATION" checked>
-                                    <label for="i_edu">EDUCATION</label>
-                                </div>
-                                <div class="chip-option">
-                                    <input type="radio" name="loan_intent" id="i_med" value="MEDICAL">
-                                    <label for="i_med">MEDICAL</label>
-                                </div>
-                                <div class="chip-option">
-                                    <input type="radio" name="loan_intent" id="i_per" value="PERSONAL">
-                                    <label for="i_per">PERSONAL</label>
-                                </div>
-                                <div class="chip-option">
-                                    <input type="radio" name="loan_intent" id="i_ven" value="VENTURE">
-                                    <label for="i_ven">VENTURE</label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="readonly-notice-box full-w" id="riskGradingBox">
-                            <div class="idp-card-head">
-                                <span class="status-badge" id="assignedGradeBadge">Awaiting Loan Amount</span>
-                            </div>
-                            <div class="metrics-row" id="riskMetricsRow" style="display: none;">
-                                <span class="metric-pill" id="riskScorePill">Risk Score: -- / 100</span>
-                                <span class="metric-pill" id="assignedRatePill">Assigned Interest Rate: --%</span>
-                                <span class="metric-pill" id="riskTierPill">Tier: --</span>
-                            </div>
-                            <div class="structured-table-wrap" id="riskBreakdownWrap" style="display: none;">
-                                <table class="structured-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Risk Factor</th>
-                                            <th>Observed Value</th>
-                                            <th>Evaluated Rule</th>
-                                            <th>Points</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="riskBreakdownBody"></tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <div class="step-footer-actions" style="justify-content: flex-end;">
-                        <button type="submit" class="btn-fintech btn-fintech-success" id="submitLoanBtn">
-                            Save Verified Application
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <div class="submission-card" id="submissionSummaryCard">
-                <div class="idp-card-head">
-                    <span class="idp-card-title">Verified Loan Application Saved (INR)</span>
-                    <span class="status-badge valid">Documents &amp; Application Verified</span>
-                </div>
-                <div class="predict-actions-bar">
-                    <button type="button" class="btn-fintech btn-fintech-primary" id="predictLoanBtn">
-                        Predict Loan
-                    </button>
-                </div>
-            </div>
-
-            <div class="prediction-result-card" id="predictionResultCard">
-                <div class="idp-card-head">
-                    <span class="idp-card-title" id="predictionResultHeading">Predicted Result:</span>
-                    <span class="status-badge" id="predictionDecisionBadge">--</span>
-                </div>
-                <div class="metrics-row">
-                    <span class="metric-pill" id="predictionApprovalPill">Approval Confidence: --%</span>
-                    <span class="metric-pill" id="predictionDefaultPill">Default Risk: --%</span>
-                </div>
-                <div class="structured-table-wrap" id="predictionFactorsWrap" style="display: none;">
-                    <table class="structured-table">
-                        <thead>
-                            <tr>
-                                <th>Model Input Factor</th>
-                                <th>Verified / Calculated Value</th>
-                                <th>Impact on Decision</th>
-                            </tr>
-                        </thead>
-                        <tbody id="predictionFactorsBody"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
+        </div>
     </div>
 
     <script>
@@ -1213,7 +2396,7 @@
             salary_slip: {
                 number: 1,
                 title: 'Step 1 of 3 — Upload Salary Slip',
-                subtitle: 'Upload your Salary Slip (PDF, JPG, JPEG, or PNG; max 10 MB). Net salary, payment frequency, and currency must be confirmed before proceeding; Pay Period is optional.',
+                subtitle: 'Upload your Salary Slip (PDF, JPG, JPEG, or PNG; max 10 MB). Net salary and payment frequency must be confirmed before proceeding; Pay Period is optional.',
                 fileLabel: 'Select Salary Slip Document (PDF, JPG, JPEG, PNG)',
                 expectedType: 'Salary Slip'
             },
@@ -1264,8 +2447,19 @@
         let activeDirtyEdits = false;
         let panEditingUnlocked = false;
         let gradeDebounceTimer = null;
+        let activeSurface = 'landing';
 
-        // DOM Elements
+        // Landing vs Workspace Elements
+        const landingPageView = document.getElementById('landingPageView');
+        const workflowAppView = document.getElementById('workflowAppView');
+        const getStartedBtn = document.getElementById('getStartedBtn');
+        const getStartedLabel = document.getElementById('getStartedLabel');
+        const navStartAppBtn = document.getElementById('navStartAppBtn');
+        const bottomGetStartedBtn = document.getElementById('bottomGetStartedBtn');
+        const backToLandingBtn = document.getElementById('backToLandingBtn');
+        const workspaceHomeBtn = document.getElementById('workspaceHomeBtn');
+
+        // Workspace DOM Elements
         const toggleReviewBtn = document.getElementById('toggleReviewBtn');
         const resetWorkflowBtn = document.getElementById('resetWorkflowBtn');
         const verifiedReviewDrawer = document.getElementById('verifiedReviewDrawer');
@@ -1306,14 +2500,13 @@
         const revalidateStepBtn = document.getElementById('revalidateStepBtn');
         const saveContinueBtn = document.getElementById('saveContinueBtn');
 
-        // Step 4 Elements
+        // Loan Application Elements
         const loanErrorBox = document.getElementById('loanErrorBox');
         const loanSuccessBox = document.getElementById('loanSuccessBox');
         const loanApplicationForm = document.getElementById('loanApplicationForm');
         const fLoanAmnt = document.getElementById('f_loan_amnt');
         const fEmpLength = document.getElementById('f_emp_length');
         const fCredHist = document.getElementById('f_cred_hist');
-        const fLtiDisplay = document.getElementById('f_lti_display');
         const assignedGradeBadge = document.getElementById('assignedGradeBadge');
         const riskMetricsRow = document.getElementById('riskMetricsRow');
         const riskScorePill = document.getElementById('riskScorePill');
@@ -1321,7 +2514,6 @@
         const riskTierPill = document.getElementById('riskTierPill');
         const riskBreakdownWrap = document.getElementById('riskBreakdownWrap');
         const riskBreakdownBody = document.getElementById('riskBreakdownBody');
-        const submissionSummaryCard = document.getElementById('submissionSummaryCard');
         const predictLoanBtn = document.getElementById('predictLoanBtn');
         const predictionResultCard = document.getElementById('predictionResultCard');
         const predictionResultHeading = document.getElementById('predictionResultHeading');
@@ -1330,7 +2522,32 @@
         const predictionDefaultPill = document.getElementById('predictionDefaultPill');
         const predictionFactorsWrap = document.getElementById('predictionFactorsWrap');
         const predictionFactorsBody = document.getElementById('predictionFactorsBody');
-        let applicationInputsDirty = false;
+
+        function setSurface(surface) {
+            activeSurface = surface;
+            if (surface === 'workspace') {
+                landingPageView.classList.add('hidden');
+                workflowAppView.classList.add('active');
+            } else {
+                landingPageView.classList.remove('hidden');
+                workflowAppView.classList.remove('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function hasWorkflowProgress(wf) {
+            if (!wf || !wf.steps) return false;
+            return ['salary_slip', 'bank_statement', 'pan_card'].some((k) => wf.steps[k] && wf.steps[k].has_document)
+                || Boolean(wf.loan_application_unlocked);
+        }
+
+        function updateLandingCtaLabels() {
+            const inProgress = hasWorkflowProgress(workflowState);
+            getStartedLabel.textContent = inProgress ? 'Continue Application' : 'Get Started';
+            navStartAppBtn.innerHTML = inProgress
+                ? 'Continue Application <span aria-hidden="true">→</span>'
+                : 'Start Application <span aria-hidden="true">→</span>';
+        }
 
         function showAlert(el, msg) {
             if (!msg) {
@@ -1426,10 +2643,14 @@
             const loanSub = document.getElementById('sub-loan_application');
             loanPill.disabled = !workflowState.loan_application_unlocked;
             loanPill.classList.remove('active', 'verified');
-            if (workflowState.application && workflowState.application.submitted) {
+            if (workflowState.application && workflowState.application.prediction && workflowState.application.prediction.decision) {
                 loanPill.classList.add('verified');
                 loanNum.textContent = '✓';
-                loanSub.textContent = 'Saved (INR)';
+                loanSub.textContent = workflowState.application.prediction.decision;
+            } else if (workflowState.application && workflowState.application.submitted) {
+                loanPill.classList.add('verified');
+                loanNum.textContent = '✓';
+                loanSub.textContent = 'Ready to Predict';
             } else if (workflowState.loan_application_unlocked) {
                 loanNum.textContent = '4';
                 loanSub.textContent = 'Unlocked';
@@ -1443,7 +2664,6 @@
 
             toggleReviewBtn.textContent = `Review Verified Documents (${verifiedCount}/3)`;
 
-            // Render drawer summary cards
             verifiedReviewGrid.innerHTML = '';
             const summaries = [
                 {
@@ -1514,14 +2734,234 @@
             });
         }
 
+        const MONTH_NAMES = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        const MONTH_SHORT_MAP = {
+            jan: '01', january: '01',
+            feb: '02', february: '02',
+            mar: '03', march: '03',
+            apr: '04', april: '04',
+            may: '05',
+            jun: '06', june: '06',
+            jul: '07', july: '07',
+            aug: '08', august: '08',
+            sep: '09', sept: '09', september: '09',
+            oct: '10', october: '10',
+            nov: '11', november: '11',
+            dec: '12', december: '12'
+        };
+
+        function stateClassForMeta(meta) {
+            if (meta.display_status === 'Valid') return 'state-valid';
+            if (meta.display_status === 'Invalid') return 'state-invalid';
+            return 'state-missing';
+        }
+
+        function daysInMonth(monthStr, yearStr) {
+            const m = parseInt(monthStr, 10);
+            const y = parseInt(yearStr, 10) || 2024;
+            if (!m || m < 1 || m > 12) return 31;
+            return new Date(y, m, 0).getDate();
+        }
+
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function parseDateParts(raw) {
+            if (!raw) return null;
+            const s = String(raw).replace(/,/g, ' ').trim().replace(/\s*([/-])\s*/g, '$1').replace(/\s+/g, ' ');
+            let m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+            if (m) {
+                let d = parseInt(m[1], 10);
+                let mo = parseInt(m[2], 10);
+                let y = parseInt(m[3], 10);
+                if (y < 100) y += y >= 50 ? 1900 : 2000;
+                if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+                    return { day: pad2(d), month: pad2(mo), year: String(y) };
+                }
+            }
+            m = s.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+            if (m) {
+                const y = parseInt(m[1], 10);
+                const mo = parseInt(m[2], 10);
+                const d = parseInt(m[3], 10);
+                if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+                    return { day: pad2(d), month: pad2(mo), year: String(y) };
+                }
+            }
+            m = s.match(/^(\d{1,2})[\s-]+([A-Za-z]{3,9})[\s-]+(\d{2,4})$/);
+            if (m) {
+                const d = parseInt(m[1], 10);
+                const mo = MONTH_SHORT_MAP[m[2].toLowerCase()];
+                let y = parseInt(m[3], 10);
+                if (y < 100) y += y >= 50 ? 1900 : 2000;
+                if (mo && d >= 1 && d <= 31) {
+                    return { day: pad2(d), month: mo, year: String(y) };
+                }
+            }
+            return null;
+        }
+
+        function parseMonthYearParts(raw) {
+            if (!raw) return null;
+            const s = String(raw).trim();
+            let m = s.match(/([A-Za-z]{3,9})\s*[-/]?\s*(\d{4})/);
+            if (m) {
+                const moNum = MONTH_SHORT_MAP[m[1].toLowerCase()];
+                if (moNum) {
+                    return { monthName: MONTH_NAMES[parseInt(moNum, 10) - 1], year: m[2] };
+                }
+            }
+            m = s.match(/^(\d{1,2})[/-](\d{4})$/);
+            if (m) {
+                const moIdx = parseInt(m[1], 10) - 1;
+                if (moIdx >= 0 && moIdx < 12) return { monthName: MONTH_NAMES[moIdx], year: m[2] };
+            }
+            m = s.match(/^(\d{4})[/-](\d{1,2})$/);
+            if (m) {
+                const moIdx = parseInt(m[2], 10) - 1;
+                if (moIdx >= 0 && moIdx < 12) return { monthName: MONTH_NAMES[moIdx], year: m[1] };
+            }
+            return null;
+        }
+
+        function parseStatementPeriodParts(raw) {
+            if (!raw) return { start: null, end: null };
+            const s = String(raw).trim();
+            const splitParts = s.split(/\b(?:to|t0)\b|\s+-\s+|\s+–\s+/i).map((p) => p.trim()).filter(Boolean);
+            if (splitParts.length === 2) {
+                return {
+                    start: parseDateParts(splitParts[0]),
+                    end: parseDateParts(splitParts[1])
+                };
+            }
+            const matches = s.match(/\b(?:\d{1,2}[-/]\d{1,2}[-/]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})\b/g);
+            if (matches && matches.length >= 2) {
+                return {
+                    start: parseDateParts(matches[0]),
+                    end: parseDateParts(matches[1])
+                };
+            }
+            return { start: null, end: null };
+        }
+
+        function buildDateSelectControls(initialParts, yearStart, yearEnd, descendingYears = true) {
+            const row = document.createElement('div');
+            row.className = 'date-select-row';
+
+            const daySel = document.createElement('select');
+            daySel.className = 'select-dark';
+            daySel.setAttribute('aria-label', 'Day');
+
+            const monthSel = document.createElement('select');
+            monthSel.className = 'select-dark';
+            monthSel.setAttribute('aria-label', 'Month');
+            const mDef = document.createElement('option');
+            mDef.value = '';
+            mDef.textContent = 'Month';
+            monthSel.appendChild(mDef);
+            MONTH_NAMES.forEach((mName, idx) => {
+                const opt = document.createElement('option');
+                opt.value = pad2(idx + 1);
+                opt.textContent = `${pad2(idx + 1)} - ${mName.slice(0, 3)}`;
+                monthSel.appendChild(opt);
+            });
+
+            const yearSel = document.createElement('select');
+            yearSel.className = 'select-dark';
+            yearSel.setAttribute('aria-label', 'Year');
+            const yDef = document.createElement('option');
+            yDef.value = '';
+            yDef.textContent = 'Year';
+            yearSel.appendChild(yDef);
+
+            const years = [];
+            if (descendingYears) {
+                for (let y = yearEnd; y >= yearStart; y -= 1) years.push(String(y));
+            } else {
+                for (let y = yearStart; y <= yearEnd; y += 1) years.push(String(y));
+            }
+            if (initialParts && initialParts.year && !years.includes(initialParts.year)) {
+                years.unshift(initialParts.year);
+            }
+            years.forEach((yr) => {
+                const opt = document.createElement('option');
+                opt.value = yr;
+                opt.textContent = yr;
+                yearSel.appendChild(opt);
+            });
+
+            function refreshDays(desiredDay) {
+                const maxD = daysInMonth(monthSel.value, yearSel.value);
+                const prev = desiredDay !== undefined ? desiredDay : daySel.value;
+                daySel.innerHTML = '';
+                const dDef = document.createElement('option');
+                dDef.value = '';
+                dDef.textContent = 'Day';
+                daySel.appendChild(dDef);
+                for (let d = 1; d <= maxD; d += 1) {
+                    const opt = document.createElement('option');
+                    opt.value = pad2(d);
+                    opt.textContent = pad2(d);
+                    daySel.appendChild(opt);
+                }
+                if (prev) {
+                    const clamped = Math.min(parseInt(prev, 10) || 1, maxD);
+                    daySel.value = pad2(clamped);
+                }
+            }
+
+            if (initialParts) {
+                monthSel.value = initialParts.month || '';
+                yearSel.value = initialParts.year || '';
+                refreshDays(initialParts.day || '');
+            } else {
+                refreshDays('');
+            }
+
+            function getFormatted() {
+                if (daySel.value && monthSel.value && yearSel.value) {
+                    return `${daySel.value}/${monthSel.value}/${yearSel.value}`;
+                }
+                return '';
+            }
+
+            function setFromParts(parts) {
+                if (!parts) {
+                    daySel.value = '';
+                    monthSel.value = '';
+                    yearSel.value = '';
+                    refreshDays('');
+                    return;
+                }
+                if (parts.year && !Array.from(yearSel.options).some((o) => o.value === parts.year)) {
+                    const opt = document.createElement('option');
+                    opt.value = parts.year;
+                    opt.textContent = parts.year;
+                    yearSel.appendChild(opt);
+                }
+                monthSel.value = parts.month || '';
+                yearSel.value = parts.year || '';
+                refreshDays(parts.day || '');
+            }
+
+            row.appendChild(daySel);
+            row.appendChild(monthSel);
+            row.appendChild(yearSel);
+
+            return { row, daySel, monthSel, yearSel, refreshDays, getFormatted, setFromParts };
+        }
+
         function createFieldInput(fieldName, meta, stepKey) {
+            const stateCls = stateClassForMeta(meta);
+            const currentYear = new Date().getFullYear();
+
             if (fieldName === 'payment_frequency') {
                 const sel = document.createElement('select');
-                sel.className = 'select-dark cell-input ' + (
-                    meta.display_status === 'Valid'
-                        ? 'state-valid'
-                        : (meta.display_status === 'Invalid' ? 'state-invalid' : 'state-missing')
-                );
+                sel.className = 'select-dark cell-input ' + stateCls;
                 sel.dataset.fieldKey = fieldName;
                 [
                     ['', '-- Select Frequency --'],
@@ -1540,29 +2980,242 @@
                 return sel;
             }
 
-            if (stepKey === 'salary_slip' && fieldName === 'currency') {
-                const sel = document.createElement('select');
-                sel.className = 'select-dark cell-input ' + (
-                    meta.display_status === 'Valid'
-                        ? 'state-valid'
-                        : (meta.display_status === 'Invalid' ? 'state-invalid' : 'state-missing')
+            if (stepKey === 'salary_slip' && fieldName === 'pay_period') {
+                const row = document.createElement('div');
+                row.className = 'date-select-row ' + stateCls;
+
+                const monthSel = document.createElement('select');
+                monthSel.className = 'select-dark';
+                monthSel.setAttribute('aria-label', 'Pay Period Month');
+                const mDef = document.createElement('option');
+                mDef.value = '';
+                mDef.textContent = '-- Month --';
+                monthSel.appendChild(mDef);
+                MONTH_NAMES.forEach((mName) => {
+                    const opt = document.createElement('option');
+                    opt.value = mName;
+                    opt.textContent = mName;
+                    monthSel.appendChild(opt);
+                });
+
+                const yearSel = document.createElement('select');
+                yearSel.className = 'select-dark';
+                yearSel.setAttribute('aria-label', 'Pay Period Year');
+                const yDef = document.createElement('option');
+                yDef.value = '';
+                yDef.textContent = '-- Year --';
+                yearSel.appendChild(yDef);
+
+                const parsed = parseMonthYearParts(meta.value);
+                const years = [];
+                for (let y = currentYear + 1; y >= 2015; y -= 1) years.push(String(y));
+                if (parsed && parsed.year && !years.includes(parsed.year)) years.unshift(parsed.year);
+                years.forEach((yr) => {
+                    const opt = document.createElement('option');
+                    opt.value = yr;
+                    opt.textContent = yr;
+                    yearSel.appendChild(opt);
+                });
+
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.dataset.fieldKey = fieldName;
+
+                if (parsed) {
+                    monthSel.value = parsed.monthName;
+                    yearSel.value = parsed.year;
+                    hidden.value = `${parsed.monthName} ${parsed.year}`;
+                } else {
+                    hidden.value = '';
+                }
+
+                const syncPayPeriod = () => {
+                    hidden.value = (monthSel.value && yearSel.value) ? `${monthSel.value} ${yearSel.value}` : '';
+                    markStepEdited();
+                };
+                monthSel.addEventListener('change', syncPayPeriod);
+                yearSel.addEventListener('change', syncPayPeriod);
+
+                row.appendChild(monthSel);
+                row.appendChild(yearSel);
+                row.appendChild(hidden);
+                return row;
+            }
+
+            if (fieldName === 'date_of_birth' || fieldName === 'statement_start_date' || fieldName === 'statement_end_date') {
+                const isDob = fieldName === 'date_of_birth';
+                const parsed = parseDateParts(meta.value);
+                const ctrl = buildDateSelectControls(
+                    parsed,
+                    isDob ? 1920 : 2015,
+                    isDob ? currentYear : currentYear + 1,
+                    true
                 );
-                sel.dataset.fieldKey = fieldName;
+                ctrl.row.classList.add(stateCls);
+
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.dataset.fieldKey = fieldName;
+                hidden.value = ctrl.getFormatted();
+                if (fieldName === 'statement_start_date' || fieldName === 'statement_end_date') {
+                    hidden._dateCtrl = ctrl;
+                }
+
+                const onDatePartChange = (rebuildDays) => {
+                    if (rebuildDays) ctrl.refreshDays();
+                    hidden.value = ctrl.getFormatted();
+                    if (fieldName === 'statement_start_date' || fieldName === 'statement_end_date') {
+                        syncStatementPeriodFromDates();
+                    }
+                    markStepEdited();
+                };
+                ctrl.daySel.addEventListener('change', () => onDatePartChange(false));
+                ctrl.monthSel.addEventListener('change', () => onDatePartChange(true));
+                ctrl.yearSel.addEventListener('change', () => onDatePartChange(true));
+
+                ctrl.row.appendChild(hidden);
+                return ctrl.row;
+            }
+
+            if (stepKey === 'bank_statement' && fieldName === 'statement_period') {
+                const wrap = document.createElement('div');
+                wrap.className = 'period-range-wrap ' + stateCls;
+
+                const parsedRange = parseStatementPeriodParts(meta.value);
+                const presetSel = document.createElement('select');
+                presetSel.className = 'select-dark';
+                presetSel.setAttribute('aria-label', 'Quick Select Statement Period');
                 [
-                    ['', '-- Select Currency --'],
-                    ['INR', 'INR (₹)'],
-                    ['USD', 'USD ($)'],
-                    ['EUR', 'EUR (€)'],
-                    ['GBP', 'GBP (£)']
+                    ['', '-- Quick Select Period --'],
+                    ['current_month', 'Current Month'],
+                    ['last_month', 'Previous Month'],
+                    ['last_3_months', 'Last 3 Months'],
+                    ['last_6_months', 'Last 6 Months'],
+                    ['last_12_months', 'Last 12 Months'],
+                    ['fy_2025_26', 'FY 2025-26 (01/04/2025 to 31/03/2026)'],
+                    ['fy_2026_27', 'FY 2026-27 (01/04/2026 to 31/03/2027)']
                 ].forEach(([val, lbl]) => {
                     const opt = document.createElement('option');
                     opt.value = val;
                     opt.textContent = lbl;
-                    if ((meta.value || '') === val) opt.selected = true;
-                    sel.appendChild(opt);
+                    presetSel.appendChild(opt);
                 });
-                sel.addEventListener('change', markStepEdited);
-                return sel;
+
+                const startCtrl = buildDateSelectControls(parsedRange.start, 2015, currentYear + 1, true);
+                const endCtrl = buildDateSelectControls(parsedRange.end, 2015, currentYear + 1, true);
+
+                const fromRow = document.createElement('div');
+                fromRow.className = 'period-row';
+                const fromTag = document.createElement('span');
+                fromTag.className = 'period-tag';
+                fromTag.textContent = 'From';
+                fromRow.appendChild(fromTag);
+                fromRow.appendChild(startCtrl.row);
+
+                const toRow = document.createElement('div');
+                toRow.className = 'period-row';
+                const toTag = document.createElement('span');
+                toTag.className = 'period-tag';
+                toTag.textContent = 'To';
+                toRow.appendChild(toTag);
+                toRow.appendChild(endCtrl.row);
+
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.dataset.fieldKey = fieldName;
+                const updateHiddenPeriod = () => {
+                    const sStr = startCtrl.getFormatted();
+                    const eStr = endCtrl.getFormatted();
+                    hidden.value = (sStr && eStr) ? `${sStr} to ${eStr}` : '';
+                };
+                updateHiddenPeriod();
+
+                hidden._syncRange = (startDateStr, endDateStr) => {
+                    startCtrl.setFromParts(parseDateParts(startDateStr));
+                    endCtrl.setFromParts(parseDateParts(endDateStr));
+                    updateHiddenPeriod();
+                };
+
+                const pushToStartEndFields = () => {
+                    const sStr = startCtrl.getFormatted();
+                    const eStr = endCtrl.getFormatted();
+                    const startHidden = extractedFieldsBody.querySelector('[data-field-key="statement_start_date"]');
+                    const endHidden = extractedFieldsBody.querySelector('[data-field-key="statement_end_date"]');
+                    if (startHidden && startHidden._dateCtrl && sStr) {
+                        startHidden._dateCtrl.setFromParts(parseDateParts(sStr));
+                        startHidden.value = sStr;
+                    }
+                    if (endHidden && endHidden._dateCtrl && eStr) {
+                        endHidden._dateCtrl.setFromParts(parseDateParts(eStr));
+                        endHidden.value = eStr;
+                    }
+                };
+
+                const bindCtrl = (ctrl) => {
+                    const onChange = (rebuildDays) => {
+                        if (rebuildDays) ctrl.refreshDays();
+                        presetSel.value = '';
+                        updateHiddenPeriod();
+                        pushToStartEndFields();
+                        markStepEdited();
+                    };
+                    ctrl.daySel.addEventListener('change', () => onChange(false));
+                    ctrl.monthSel.addEventListener('change', () => onChange(true));
+                    ctrl.yearSel.addEventListener('change', () => onChange(true));
+                };
+                bindCtrl(startCtrl);
+                bindCtrl(endCtrl);
+
+                presetSel.addEventListener('change', () => {
+                    const val = presetSel.value;
+                    if (!val) return;
+                    const now = new Date();
+                    let sDate = null;
+                    let eDate = null;
+                    if (val === 'current_month') {
+                        sDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                        eDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    } else if (val === 'last_month') {
+                        sDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        eDate = new Date(now.getFullYear(), now.getMonth(), 0);
+                    } else if (val === 'last_3_months') {
+                        sDate = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+                        eDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    } else if (val === 'last_6_months') {
+                        sDate = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+                        eDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    } else if (val === 'last_12_months') {
+                        sDate = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+                        eDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    } else if (val === 'fy_2025_26') {
+                        sDate = new Date(2025, 3, 1);
+                        eDate = new Date(2026, 2, 31);
+                    } else if (val === 'fy_2026_27') {
+                        sDate = new Date(2026, 3, 1);
+                        eDate = new Date(2027, 2, 31);
+                    }
+                    if (sDate && eDate) {
+                        startCtrl.setFromParts({
+                            day: pad2(sDate.getDate()),
+                            month: pad2(sDate.getMonth() + 1),
+                            year: String(sDate.getFullYear())
+                        });
+                        endCtrl.setFromParts({
+                            day: pad2(eDate.getDate()),
+                            month: pad2(eDate.getMonth() + 1),
+                            year: String(eDate.getFullYear())
+                        });
+                        updateHiddenPeriod();
+                        pushToStartEndFields();
+                        markStepEdited();
+                    }
+                });
+
+                wrap.appendChild(presetSel);
+                wrap.appendChild(fromRow);
+                wrap.appendChild(toRow);
+                wrap.appendChild(hidden);
+                return wrap;
             }
 
             if (stepKey === 'pan_card' && fieldName === 'pan_number' && meta.is_masked && !panEditingUnlocked) {
@@ -1600,15 +3253,21 @@
 
             const inp = document.createElement('input');
             inp.type = 'text';
-            const stateCls = meta.display_status === 'Invalid'
-                ? 'state-invalid'
-                : (meta.display_status === 'Valid' ? 'state-valid' : 'state-missing');
             inp.className = 'cell-input ' + stateCls;
             inp.dataset.fieldKey = fieldName;
             inp.value = meta.value !== null && meta.value !== undefined ? String(meta.value) : '';
             inp.placeholder = meta.required ? 'Required value missing' : 'Optional';
             inp.addEventListener('input', markStepEdited);
             return inp;
+        }
+
+        function syncStatementPeriodFromDates() {
+            const startHidden = extractedFieldsBody.querySelector('[data-field-key="statement_start_date"]');
+            const endHidden = extractedFieldsBody.querySelector('[data-field-key="statement_end_date"]');
+            const periodHidden = extractedFieldsBody.querySelector('[data-field-key="statement_period"]');
+            if (startHidden && endHidden && periodHidden && periodHidden._syncRange && startHidden.value && endHidden.value) {
+                periodHidden._syncRange(startHidden.value, endHidden.value);
+            }
         }
 
         function markStepEdited() {
@@ -1671,10 +3330,9 @@
                 docTypeOverrideBar.classList.remove('visible');
             }
 
-            // Populate field rows with inline Valid / Missing / Invalid / Needs Review badges
             extractedFieldsBody.innerHTML = '';
             const fieldsObj = stepData.fields || {};
-            const keys = Object.keys(fieldsObj);
+            const keys = Object.keys(fieldsObj).filter((k) => k !== 'currency');
 
             if (keys.length === 0) {
                 const tr = document.createElement('tr');
@@ -1721,7 +3379,6 @@
                 });
             }
 
-            // Conditional Save Button & Banners
             if (readiness.can_save) {
                 saveContinueBtn.disabled = false;
                 setBadge(stepStatusBadge, stepData.verified ? 'Verified & Saved' : 'Ready to Save', 'valid');
@@ -1767,9 +3424,28 @@
                 : '--';
             document.getElementById('pf_bank_note').textContent = `${pf.bank_name || 'Bank'} • ${pf.account_number_masked || '--'}`;
 
-            if (uiInputs.loan_amnt) fLoanAmnt.value = uiInputs.loan_amnt;
-            if (uiInputs.person_emp_length != null) document.getElementById('f_emp_length').value = uiInputs.person_emp_length;
-            if (uiInputs.cb_person_cred_hist_length != null) document.getElementById('f_cred_hist').value = uiInputs.cb_person_cred_hist_length;
+            function setSelectValueEnsuringOption(selectEl, rawValue, labelFn) {
+                if (rawValue === null || rawValue === undefined || rawValue === '') return;
+                const targetNum = Number(rawValue);
+                const matchOpt = Array.from(selectEl.options).find((o) => {
+                    if (o.value === '') return false;
+                    if (o.value === String(rawValue)) return true;
+                    return Number.isFinite(targetNum) && Math.abs(Number(o.value) - targetNum) < 0.001;
+                });
+                if (matchOpt) {
+                    selectEl.value = matchOpt.value;
+                } else {
+                    const opt = document.createElement('option');
+                    opt.value = String(rawValue);
+                    opt.textContent = labelFn ? labelFn(rawValue) : String(rawValue);
+                    selectEl.appendChild(opt);
+                    selectEl.value = opt.value;
+                }
+            }
+
+            fLoanAmnt.value = uiInputs.loan_amnt != null ? uiInputs.loan_amnt : '';
+            setSelectValueEnsuringOption(fEmpLength, uiInputs.person_emp_length, (v) => `${v} Years`);
+            setSelectValueEnsuringOption(fCredHist, uiInputs.cb_person_cred_hist_length, (v) => `${v} Years`);
             if (uiInputs.person_home_ownership) {
                 const radio = document.querySelector(`input[name="person_home_ownership"][value="${uiInputs.person_home_ownership}"]`);
                 if (radio) radio.checked = true;
@@ -1779,7 +3455,6 @@
                 if (radio) radio.checked = true;
             }
 
-            updateDerivedLoanMetrics();
             if (metrics && metrics.risk_grading_enabled && metrics.loan_grade) {
                 renderRiskAssessment({
                     loan_grade: metrics.loan_grade,
@@ -1796,15 +3471,8 @@
                 renderRiskAssessment(null);
             }
 
-            if (app.submitted) {
-                applicationInputsDirty = false;
-                submissionSummaryCard.classList.add('visible');
-                predictLoanBtn.disabled = false;
-                renderLoanPrediction(app.prediction || null);
-            } else {
-                submissionSummaryCard.classList.remove('visible');
-                renderLoanPrediction(null);
-            }
+            predictLoanBtn.disabled = false;
+            renderLoanPrediction(app.prediction || null);
         }
 
         function renderLoanPrediction(prediction) {
@@ -1849,13 +3517,6 @@
                 });
             } else {
                 predictionFactorsWrap.style.display = 'none';
-            }
-        }
-
-        function markApplicationDirtyIfSaved() {
-            if (workflowState && workflowState.application && workflowState.application.submitted) {
-                applicationInputsDirty = true;
-                predictLoanBtn.disabled = true;
             }
         }
 
@@ -1929,25 +3590,14 @@
         }
 
         function scheduleRiskGradeUpdate() {
-            updateDerivedLoanMetrics();
             if (gradeDebounceTimer) clearTimeout(gradeDebounceTimer);
-            gradeDebounceTimer = setTimeout(requestBackendRiskGrade, 180);
-        }
-
-        function updateDerivedLoanMetrics() {
-            const pf = (workflowState && workflowState.application && workflowState.application.prefilled) || {};
-            const loanVal = parseFloat(fLoanAmnt.value);
-            const annualInc = parseFloat(pf.annual_income);
-
-            if (Number.isFinite(loanVal) && loanVal > 0 && Number.isFinite(annualInc) && annualInc > 0) {
-                fLtiDisplay.value = (loanVal / annualInc).toFixed(4);
-            } else {
-                fLtiDisplay.value = '--';
-            }
+            gradeDebounceTimer = setTimeout(requestBackendRiskGrade, 150);
         }
 
         function renderWorkflowView(preserveSelection = false) {
             if (!workflowState) return;
+            updateLandingCtaLabels();
+
             if (!preserveSelection) {
                 selectedViewStep = workflowState.active_step || 'salary_slip';
             } else if (selectedViewStep === 'loan_application' && !workflowState.loan_application_unlocked) {
@@ -1976,23 +3626,51 @@
                 const rawVal = el.value.trim();
                 edited[el.dataset.fieldKey] = rawVal === '' ? null : rawVal;
             });
+            if (selectedViewStep === 'salary_slip' || selectedViewStep === 'bank_statement') {
+                edited.currency = 'INR';
+            }
             return edited;
         }
 
-        async function fetchWorkflowState(preserveSelection = false) {
+        async function fetchWorkflowState(preserveSelection = false, autoOpenIfActive = true) {
             try {
                 const resp = await fetch('/api/workflow/state');
                 const data = await resp.json();
                 if (resp.ok && data.workflow) {
                     workflowState = data.workflow;
                     renderWorkflowView(preserveSelection);
+                    const params = new URLSearchParams(window.location.search);
+                    const forceWorkspace = params.get('view') === 'workspace';
+                    const forceLanding = params.get('view') === 'landing';
+                    if (forceLanding) {
+                        setSurface('landing');
+                    } else if (forceWorkspace || (autoOpenIfActive && hasWorkflowProgress(workflowState))) {
+                        setSurface('workspace');
+                    } else {
+                        setSurface('landing');
+                    }
                 }
             } catch (err) {
                 showAlert(stepErrorBox, 'Could not connect to server to restore workflow state.');
             }
         }
 
-        // Event Listeners
+        // Landing Navigation Listeners
+        [getStartedBtn, navStartAppBtn, bottomGetStartedBtn].forEach((btn) => {
+            if (btn) {
+                btn.addEventListener('click', () => {
+                    setSurface('workspace');
+                    renderWorkflowView(true);
+                });
+            }
+        });
+        [backToLandingBtn, workspaceHomeBtn].forEach((btn) => {
+            if (btn) {
+                btn.addEventListener('click', () => setSurface('landing'));
+            }
+        });
+
+        // Workspace Stepper & Controls
         ['salary_slip', 'bank_statement', 'pan_card', 'loan_application'].forEach((stepKey) => {
             document.getElementById(`nav-${stepKey}`).addEventListener('click', () => {
                 if (!workflowState) return;
@@ -2180,7 +3858,6 @@
                     renderWorkflowView(true);
                     return;
                 }
-                // Advance to next active step automatically
                 selectedViewStep = workflowState.active_step;
                 renderWorkflowView(false);
             } catch (err) {
@@ -2190,32 +3867,40 @@
             }
         });
 
-        // Step 4 Controls
-        fLoanAmnt.addEventListener('input', () => {
-            scheduleRiskGradeUpdate();
-            markApplicationDirtyIfSaved();
-        });
-        fEmpLength.addEventListener('input', () => {
-            scheduleRiskGradeUpdate();
-            markApplicationDirtyIfSaved();
-        });
-        fCredHist.addEventListener('input', () => {
-            scheduleRiskGradeUpdate();
-            markApplicationDirtyIfSaved();
-        });
-        document.querySelectorAll('input[name="person_home_ownership"], input[name="loan_intent"]').forEach((el) => {
-            el.addEventListener('change', markApplicationDirtyIfSaved);
-        });
+        // Loan Application Form Controls
+        fLoanAmnt.addEventListener('input', scheduleRiskGradeUpdate);
+        fEmpLength.addEventListener('change', scheduleRiskGradeUpdate);
+        fCredHist.addEventListener('change', scheduleRiskGradeUpdate);
 
-        predictLoanBtn.addEventListener('click', async () => {
-            if (applicationInputsDirty) return;
-            predictLoanBtn.disabled = true;
+        loanApplicationForm.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
             showAlert(loanErrorBox, '');
             showAlert(loanSuccessBox, '');
 
+            const loanVal = parseFloat(fLoanAmnt.value);
+            if (!Number.isFinite(loanVal) || loanVal <= 0) {
+                showAlert(loanErrorBox, 'Please enter a valid Requested Loan Amount before predicting.');
+                fLoanAmnt.focus();
+                return;
+            }
+
+            predictLoanBtn.disabled = true;
+            const origText = predictLoanBtn.innerHTML;
+            predictLoanBtn.textContent = 'Generating Prediction...';
+            const homeRadio = document.querySelector('input[name="person_home_ownership"]:checked');
+            const intentRadio = document.querySelector('input[name="loan_intent"]:checked');
+
             try {
                 const resp = await fetch('/api/workflow/application/predict', {
-                    method: 'POST'
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        person_home_ownership: homeRadio ? homeRadio.value : 'RENT',
+                        loan_amnt: loanVal,
+                        loan_intent: intentRadio ? intentRadio.value : 'EDUCATION',
+                        person_emp_length: parseFloat(fEmpLength.value),
+                        cb_person_cred_hist_length: parseInt(fCredHist.value, 10)
+                    })
                 });
                 const data = await resp.json();
                 if (data.workflow) workflowState = data.workflow;
@@ -2223,57 +3908,32 @@
                     showAlert(loanErrorBox, data.detail || 'Could not predict loan approval.');
                     return;
                 }
-                renderWorkflowView(true);
-                showAlert(loanSuccessBox, data.message || `Predicted Result: ${data.prediction.decision}`);
+                window.location.href = '/prediction-result';
             } catch (err) {
                 showAlert(loanErrorBox, 'Failed to generate loan prediction.');
             } finally {
-                if (!applicationInputsDirty) {
-                    predictLoanBtn.disabled = false;
-                }
-            }
-        });
-
-        loanApplicationForm.addEventListener('submit', async (ev) => {
-            ev.preventDefault();
-            showAlert(loanErrorBox, '');
-            showAlert(loanSuccessBox, '');
-
-            const submitBtn = document.getElementById('submitLoanBtn');
-            submitBtn.disabled = true;
-
-            const homeRadio = document.querySelector('input[name="person_home_ownership"]:checked');
-            const intentRadio = document.querySelector('input[name="loan_intent"]:checked');
-
-            try {
-                const resp = await fetch('/api/workflow/application/submit', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        person_home_ownership: homeRadio ? homeRadio.value : 'RENT',
-                        loan_amnt: parseFloat(fLoanAmnt.value),
-                        loan_intent: intentRadio ? intentRadio.value : 'EDUCATION',
-                        person_emp_length: parseFloat(document.getElementById('f_emp_length').value),
-                        cb_person_cred_hist_length: parseInt(document.getElementById('f_cred_hist').value, 10)
-                    })
-                });
-                const data = await resp.json();
-                if (data.workflow) workflowState = data.workflow;
-                if (!resp.ok || data.status !== 'success') {
-                    showAlert(loanErrorBox, data.detail || 'Could not save verified loan application.');
-                    return;
-                }
-                renderWorkflowView(true);
-                showAlert(loanSuccessBox, data.message || 'Application verified and saved.');
-            } catch (err) {
-                showAlert(loanErrorBox, 'Failed to submit loan application.');
-            } finally {
-                submitBtn.disabled = false;
+                predictLoanBtn.innerHTML = origText;
+                predictLoanBtn.disabled = false;
             }
         });
 
         document.addEventListener('DOMContentLoaded', () => {
-            fetchWorkflowState(false);
+            fetchWorkflowState(false, true);
+
+            const revealEls = document.querySelectorAll('.reveal-on-scroll');
+            if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('revealed');
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+                revealEls.forEach((el) => observer.observe(el));
+            } else {
+                revealEls.forEach((el) => el.classList.add('revealed'));
+            }
         });
     </script>
 </body>

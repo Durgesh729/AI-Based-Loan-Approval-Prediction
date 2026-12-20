@@ -734,3 +734,117 @@ def test_workflow_predict_endpoint_gates_and_reasons():
         assert unverified_resp.status_code == 403
     finally:
         client.post("/api/workflow/reset")
+
+
+def test_ui_uses_choose_dropdowns_hides_lti_and_direct_predict_works(monkeypatch: pytest.MonkeyPatch):
+    client = _new_client()
+    png_bytes = _make_dummy_png_bytes()
+    try:
+        home = client.get("/")
+        assert home.status_code == 200
+        html = home.text
+        # 1) Payment values are typed inputs; dates & time periods use choose dropdowns
+        assert '<input type="number" id="f_loan_amnt"' in html
+        assert '<select id="f_emp_length"' in html
+        assert '<select id="f_cred_hist"' in html
+        assert "NUMERIC_DOC_FIELDS" not in html
+        assert "parseStatementPeriodParts" in html
+        assert "parseMonthYearParts" in html
+        assert "buildDateSelectControls" in html
+        # 2) Currency defaults to INR and is hidden from user
+        assert "filter((k) => k !== 'currency')" in html
+        assert "edited.currency = 'INR'" in html
+        assert "-- Select Currency --" not in html
+        # 3) Hidden Loan-to-Income Ratio input box
+        assert "Loan-to-Income Ratio (loan_to_income_ratio)" not in html
+        assert 'id="f_lti_display"' not in html
+        # 4) Removed Save Verified Application; direct Predict Loan & risk assessment functions present
+        assert "Save Verified Application" not in html
+        assert 'id="submitLoanBtn"' not in html
+        assert 'id="submissionSummaryCard"' not in html
+        assert 'id="predictLoanBtn"' in html
+        assert "function renderRiskAssessment(" in html
+        assert "async function requestBackendRiskGrade(" in html
+        # 5) FinCredix landing page & redirect to /prediction-result
+        assert 'id="landingPageView"' in html
+        assert 'id="workflowAppView"' in html
+        assert "FinCredix" in html
+        assert "Finwave" not in html
+        assert "AI Risk Engine" not in html
+        assert "Finance Made Simple." in html
+        assert "window.location.href = '/prediction-result';" in html
+        assert "Step 4" not in html
+
+        # Visiting /prediction-result before prediction redirects cleanly to /
+        pre_res_page = client.get("/prediction-result", follow_redirects=False)
+        assert pre_res_page.status_code == 303
+        assert pre_res_page.headers["location"] == "/"
+
+        # Upload Salary Slip WITHOUT explicit currency token -> backend defaults currency to INR
+        monkeypatch.setattr(
+            app_module,
+            "run_ocr_on_document",
+            lambda *args, **kwargs: _mock_ocr_result(
+                "NOVA SYSTEMS PVT LTD\nSALARY SLIP\nEmployee Name: Rohan Mehta\n"
+                "Pay Period: October 2026\nNet Monthly Salary: 50000"
+            ),
+        )
+        s1_up = client.post("/api/workflow/step/salary_slip/upload", files={"file": ("s.png", png_bytes, "image/png")})
+        assert s1_up.status_code == 200
+        assert s1_up.json()["workflow"]["steps"]["salary_slip"]["fields"]["currency"]["value"] == "INR"
+        assert client.post("/api/workflow/step/salary_slip/save", json={}).status_code == 200
+
+        monkeypatch.setattr(
+            app_module,
+            "run_ocr_on_document",
+            lambda *args, **kwargs: _mock_ocr_result(
+                "HDFC BANK - ACCOUNT STATEMENT\n"
+                "Account Holder Name: Rohan Mehta\n"
+                "Account Number: 123456789012\n"
+                "Statement Period: 01/10/2026 to 30/11/2026\n"
+                "Closing Balance: 95000.00"
+            ),
+        )
+        client.post("/api/workflow/step/bank_statement/upload", files={"file": ("b.png", png_bytes, "image/png")})
+        assert client.post("/api/workflow/step/bank_statement/save", json={}).status_code == 200
+
+        monkeypatch.setattr(
+            app_module,
+            "run_ocr_on_document",
+            lambda *args, **kwargs: _mock_ocr_result(
+                "INCOME TAX DEPARTMENT\nGOVT. OF INDIA\nPermanent Account Number\n"
+                "PAN: ABCDE1234F\nName: ROHAN MEHTA\nDate of Birth: 14/05/1995"
+            ),
+        )
+        client.post("/api/workflow/step/pan_card/upload", files={"file": ("p.png", png_bytes, "image/png")})
+        assert client.post("/api/workflow/step/pan_card/save", json={}).status_code == 200
+
+        # Predict directly with payload (no /submit step required)
+        direct_pred = client.post(
+            "/api/workflow/application/predict",
+            json={
+                "person_home_ownership": "RENT",
+                "loan_amnt": 150000,
+                "loan_intent": "PERSONAL",
+                "person_emp_length": 4.0,
+                "cb_person_cred_hist_length": 5,
+            },
+        )
+        assert direct_pred.status_code == 200
+        body = direct_pred.json()
+        assert body["status"] == "success"
+        assert body["prediction"]["decision"] in {"Approved", "Rejected"}
+        assert body["workflow"]["application"]["computed_metrics"]["loan_to_income_ratio"] == 0.25
+        assert body["workflow"]["application"]["prediction"]["decision"] == body["prediction"]["decision"]
+
+        # New premium prediction result page renders full decision and factors
+        res_page = client.get("/prediction-result")
+        assert res_page.status_code == 200
+        assert "FinCredix" in res_page.text
+        assert "Finwave" not in res_page.text
+        assert body["prediction"]["prediction"] in res_page.text
+        assert "Key Model Decision Factors" in res_page.text
+        assert "Risk Scorecard Breakdown" in res_page.text
+        assert "ROHAN MEHTA" in res_page.text
+    finally:
+        client.post("/api/workflow/reset")
