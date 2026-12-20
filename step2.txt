@@ -1,0 +1,270 @@
+======================================================
+  FASTAPI STEPS - LOAN APPROVAL SYSTEM (steps1.txt)
+  (Continuing from steps.txt where model was saved)
+======================================================
+
+[CONTEXT FROM MODEL STEPS]
+- ML Model trained : Random Forest Classifier (loan_model.pkl)
+- Encoders saved   : home_encoder.pkl , intent_encoder.pkl , grade_encoder.pkl
+- Prediction logic : predict_proba() --> threshold 0.42 --> class 0 or class 1
+- Model saved via  : joblib.dump() (serialization = stored permanently on disk)
+- Goal now         : Expose this model as an API using FastAPI so users can
+                     send real text inputs (like "RENT", "EDUCATION") and
+                     get loan predictions back.
+
+======================================================
+STEP 1 : INSTALL FASTAPI & DEPENDENCIES
+======================================================
+- FastAPI is a modern Python web framework to build REST APIs quickly.
+- We also need "uvicorn" which is the ASGI server that actually runs FastAPI.
+- Jinja2 is needed to render HTML templates (index.html, result.html).
+
+  Command: pip install fastapi uvicorn jinja2 python-multipart
+
+  Why python-multipart?
+  --> When a user submits an HTML form, data comes as "form data" (not JSON).
+      FastAPI needs python-multipart to read Form(...) inputs.
+
+======================================================
+STEP 2 : CREATE app.py (THE FASTAPI APPLICATION FILE)
+======================================================
+
+  2.1 - IMPORT REQUIRED LIBRARIES
+  --------------------------------
+  from fastapi import FastAPI, Request, Form
+  from fastapi.responses import HTMLResponse
+  from fastapi.templating import Jinja2Templates
+  from pydantic import BaseModel
+  import pandas as pd
+  import joblib
+
+  Why these imports?
+  - FastAPI      --> main web framework to create the app
+  - Request      --> needed to pass HTTP request object to HTML templates
+  - Form(...)    --> reads form data submitted by the user via HTML form
+  - HTMLResponse --> tells FastAPI to return HTML content (not JSON)
+  - Jinja2Templates --> connects FastAPI to HTML template files in /templates/
+  - BaseModel    --> Pydantic model to validate JSON API input (type checking)
+  - pandas       --> convert user input dict into DataFrame for model
+  - joblib       --> load the saved model & encoders from disk (deserialization)
+
+------------------------------------------------------
+
+  2.2 - CREATE THE FASTAPI APP INSTANCE
+  --------------------------------------
+  app = FastAPI()
+
+  Why?
+  - This single object is the entire application.
+  - All routes (URLs) are registered on this "app" object.
+
+------------------------------------------------------
+
+  2.3 - CONNECT JINJA2 TEMPLATES
+  --------------------------------
+  templates = Jinja2Templates(directory="templates")
+
+  Why?
+  - We have HTML files in the /templates/ folder (index.html, result.html).
+  - This line tells FastAPI where to find those HTML files.
+  - Jinja2 allows us to inject Python variables INTO the HTML dynamically.
+
+------------------------------------------------------
+
+  2.4 - LOAD SAVED MODEL & ENCODERS (deserialization)
+  -----------------------------------------------------
+  model        = joblib.load("model/loan_model.pkl")
+  home_encoder = joblib.load("model/home_encoder.pkl")
+  intent_encoder = joblib.load("model/intent_encoder.pkl")
+  grade_encoder  = joblib.load("model/grade_encoder.pkl")
+
+  Why?
+  - These were saved (serialized) to disk in train_model.py using joblib.dump()
+  - Now we load (deserialize) them from disk into RAM so FastAPI can use them
+    on every user request without retraining.
+  - Loaded ONCE at app startup (not inside a route) to save time.
+
+------------------------------------------------------
+
+  2.5 - DEFINE PYDANTIC INPUT MODEL (for JSON API)
+  --------------------------------------------------
+  class LoanData(BaseModel):
+      id: int
+      person_age: int
+      person_income: float
+      person_home_ownership: str     <-- text input ("RENT", "OWN", "MORTGAGE")
+      person_emp_length: float
+      loan_intent: str               <-- text input ("EDUCATION", "MEDICAL" etc.)
+      loan_grade: str                <-- text input ("A", "B", "C", "D" etc.)
+      loan_amnt: float
+      loan_int_rate: float
+      loan_percent_income: float
+      cb_person_cred_hist_length: int
+
+  Why?
+  - Pydantic automatically validates types. If user sends wrong type -> error.
+  - Allows user to send TEXT strings for encoded fields instead of numbers.
+  - This is the solution to the problem noted in steps.txt line 33:
+    "user cannot give input in numbers as requirement of text"
+
+======================================================
+STEP 3 : CREATE ROUTES (URL ENDPOINTS)
+======================================================
+
+  3.1 - HOME ROUTE  GET "/"
+  --------------------------
+  @app.get("/", response_class=HTMLResponse)
+  def home(request: Request):
+      return templates.TemplateResponse("index.html", {"request": request})
+
+  Why?
+  - @app.get("/") means: when browser visits the root URL, run this function.
+  - response_class=HTMLResponse tells FastAPI to return HTML not JSON.
+  - templates.TemplateResponse renders index.html and sends it to the browser.
+  - "request" must be passed to Jinja2 templates (required by FastAPI).
+
+------------------------------------------------------
+
+  3.2 - JSON API PREDICTION ROUTE  POST "/predict"
+  --------------------------------------------------
+  @app.post("/predict")
+  def predict_loan(data: LoanData):
+      ...
+
+  Why POST?
+  - GET is for fetching data (reading). POST is for sending data (writing/processing).
+  - Prediction needs user to SEND input data, so it must be POST.
+
+  Flow inside the route:
+  Step A: Convert Pydantic model to dict
+          input_data = data.dict()
+
+  Step B: Encode text columns using saved encoders
+          input_data["person_home_ownership"] = home_encoder.transform([...])[0]
+          input_data["loan_intent"]           = intent_encoder.transform([...])[0]
+          input_data["loan_grade"]            = grade_encoder.transform([...])[0]
+          
+          Why? --> Model was trained on numbers not text. Encoders convert text
+                   back to the same numbers the model learned during training.
+
+  Step C: Convert dict to pandas DataFrame
+          input_df = pd.DataFrame([input_data])
+          
+          Why? --> model.predict() expects a DataFrame with column names,
+                   not a plain dict or list.
+
+  Step D: Predict using the loaded model
+          prediction  = model.predict(input_df)
+          probability = model.predict_proba(input_df)[0][1]
+          
+          Why predict_proba?
+          --> Returns probability (0.0 to 1.0) of approval.
+              More informative than just 0 or 1.
+
+  Step E: Return JSON response
+          return {"prediction": result, "approval_probability": float(probability)}
+
+------------------------------------------------------
+
+  3.3 - HTML FORM PREDICTION ROUTE  POST "/predict_form"
+  --------------------------------------------------------
+  @app.post("/predict_form")
+  def predict_form(request: Request, person_age: int = Form(...), ...)
+
+  Why a separate route for forms?
+  - "/predict" accepts JSON (used by API clients, Postman, etc.)
+  - "/predict_form" accepts HTML form data (used by browser form submission)
+  - Both do the same prediction, but input format is different.
+
+  Why Form(...) for each parameter?
+  - When user submits HTML <form>, browser sends "multipart/form-data".
+  - FastAPI's Form(...) reads each field from that form submission.
+  - Each field must match the "name" attribute of the HTML <input> tag.
+
+  Result returned:
+  - This route returns an HTML page (result.html) with the result embedded.
+  - Variables passed to template: prediction, probability, status_color, loan_amnt
+  - status_color changes dynamically:
+      Approved --> "#10b981" (green)
+      Rejected --> "#f43f5e" (red)
+
+======================================================
+STEP 4 : CREATE HTML TEMPLATES (Jinja2)
+======================================================
+
+  /templates/index.html
+  - The input form page visible to users in browser.
+  - Contains <form action="/predict_form" method="post">
+  - Each input field name must match the Form(...) parameter in app.py.
+
+  /templates/result.html
+  - The result page shown after form submission.
+  - Uses Jinja2 syntax to inject Python variables:
+      {{ prediction }}    --> "Loan Approved" or "Loan Rejected"
+      {{ probability }}   --> e.g. 78.45 (percentage)
+      {{ status_color }}  --> CSS color code (green or red)
+      {{ loan_amnt }}     --> loan amount user applied for
+
+======================================================
+STEP 5 : RUN THE FASTAPI APP
+======================================================
+  Command: uvicorn app:app --reload
+
+  Breakdown:
+  - "app"       --> the filename (app.py)
+  - ":app"      --> the FastAPI() instance variable name inside app.py
+  - "--reload"  --> auto-restarts server on code changes (use only in development)
+
+  Default URL: http://127.0.0.1:8000
+  API Docs   : http://127.0.0.1:8000/docs   (Swagger UI - auto generated by FastAPI)
+  Alt Docs   : http://127.0.0.1:8000/redoc
+
+======================================================
+STEP 6 : HOW A REQUEST FLOWS (END TO END)
+======================================================
+
+  [Browser / Client]
+       |
+       |  1. User opens http://127.0.0.1:8000/
+       v
+  [GET "/" route]
+       |
+       |  2. Returns index.html (the loan form)
+       v
+  [User fills form & clicks Submit]
+       |
+       |  3. Browser sends POST request to /predict_form
+       v
+  [POST "/predict_form" route]
+       |
+       |  4. FastAPI reads Form(...) fields
+       |  5. Builds input_data dict
+       |  6. Encodes text fields using loaded encoders
+       |  7. Converts to pandas DataFrame
+       |  8. model.predict() and model.predict_proba()
+       |  9. Determines "Approved" or "Rejected"
+       | 10. Returns result.html with result embedded
+       v
+  [Browser shows result.html]
+       |
+       | 11. User sees: "Loan Approved" or "Loan Rejected"
+                        + Approval Probability %
+
+======================================================
+STEP 7 : KEY CONCEPTS SUMMARY FOR FASTAPI
+======================================================
+
+  | Concept              | In Model (steps.txt)        | In FastAPI (steps1.txt)         |
+  | -------------------- | --------------------------- | -------------------------------- |
+  | Data Input           | CSV file from Kaggle        | User form / JSON POST request    |
+  | Text Encoding        | fit_transform() at training | transform() at prediction time   |
+  | Model Usage          | model.fit() to train        | model.predict() to predict       |
+  | Serialization        | joblib.dump() saves model   | joblib.load() loads model        |
+  | Output               | Print to terminal           | JSON response or HTML page       |
+  | Class imbalance fix  | balanced_subsample param    | Already baked into loaded model  |
+  | Threshold tuning     | 0.42 applied in training    | predict_proba used in FastAPI    |
+  | User-friendly input  | Numbers only in predict.py  | Text strings via Pydantic/Form   |
+
+======================================================
+END OF FASTAPI STEPS (steps1.txt)
+======================================================

@@ -66,7 +66,8 @@ prediction = model.predict(input_data)
 # DISPLAY RESULT
 # =========================================
 
-if prediction[0] == 1:
+# In dataset/train.csv, loan_status=0 is non-default (lower risk) and 1 is default (higher risk).
+if prediction[0] == 0:
 
     print("Loan Approved")
 

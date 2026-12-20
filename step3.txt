@@ -1,0 +1,225 @@
+======================================================================
+STEP 3 : INTELLIGENT DOCUMENT PROCESSING (IDP) - HOW EACH STEP WORKS
+(Continuing from step1.txt [ML Model] and step2.txt [FastAPI + HTML UI])
+======================================================================
+
+[QUICK RECAP OF STEP 1 & STEP 2]
+- In step1.txt we built and saved the ML model (RandomForestClassifier in Model/loan_model.pkl) and 3 text encoders (home_encoder.pkl, intent_encoder.pkl, grade_encoder.pkl) using joblib.
+- In step2.txt we connected that saved model to FastAPI (app.py) and HTML pages (templates/index.html and templates/result.html) so users can fill a form and see Loan Approved / Loan Rejected.
+- Problem right now : User has to type all numbers and details manually in the form. In real banking, users upload documents like Salary Slip, Bank Statement, and PAN Card.
+- New Goal : Add Intelligent Document Processing (IDP = system that reads documents automatically) inside our EXISTING FastAPI + HTML/Jinja2 + Scikit-Learn project.
+- Important rule : We will NOT use Streamlit anywhere. Everything stays inside FastAPI + HTML/CSS/JavaScript + Python modules, and our existing manual loan form stays working as backup.
+
+
+======================================================================
+STEP 0 : ORGANIZE FOLDERS CLEANLY (MODULAR ARCHITECTURE)
+======================================================================
+1. Right now almost all web code is in app.py. If we put PDF reading, image cleaning, OCR, Regex, Pydantic validation, and LLM code inside app.py, that one file will become huge and messy.
+2. So we organize work in clean separate folders just like industrial projects:
+   - modules/document_processing/  --> separate files for upload, PDF, image, OCR, classifier, extractor, schemas, validator
+   - modules/loan_prediction/      --> clean helper functions to load Model/*.pkl and run prediction without duplicating code
+   - data/sample_documents/        --> fake/synthetic test documents (never real people's private docs)
+   - outputs/extracted_text/       --> temporary/local saved raw OCR text
+   - outputs/structured_data/      --> clean JSON output from documents
+   - tests/                        --> pytest test files to verify every part works properly
+3. Why keep every job in its own file? Because if tomorrow we change OCR or add a new document like Aadhaar Card, we only touch one small file without breaking the ML model or FastAPI routes.
+
+
+======================================================================
+PHASE 1 : UPLOAD -> PDF / IMAGE PROCESSING -> EASYOCR -> SHOW TEXT
+======================================================================
+
+[STEP 1 : DOCUMENT UPLOAD SYSTEM (upload.py + FastAPI route)]
+4. In our existing HTML page (templates/index.html), we add a new clean section called "Document Intelligence". Here user can select and upload files (PDF, JPG, PNG) for Salary Slip, Bank Statement, or PAN Card.
+5. In FastAPI (app.py), we create an upload endpoint (like POST /api/documents/upload) using UploadFile = File(...) with python-multipart (already installed).
+6. Before doing anything with the file, we run safety checks (validation):
+   - File type check : allow only .pdf, .jpg, .jpeg, .png (and check file signature bytes so nobody tricks the system by renaming a .exe file to .pdf).
+   - File size check : reject files that are empty (0 bytes) or too big (for example above 10 MB) so server memory does not crash.
+   - Corrupted file check : try opening the file safely inside try/except; if broken, return a clear friendly error message instead of crashing FastAPI.
+7. Security & Storage step : Sensitive documents like PAN card or salary slip must NEVER be placed inside public static/ folders where anyone with a link can view them.
+   - We save uploaded files in a temporary private folder using a random unique ID name (UUID) and show preview safely through controlled endpoint or browser FileReader preview.
+
+
+[STEP 2 : PDF & IMAGE PROCESSING (pdf_processor.py & image_processor.py)]
+8. Now a new problem comes up : EasyOCR reads images (pictures), it cannot directly read a multi-page PDF file. Also, photos clicked by mobile camera can be colorful, dark, blurry, or very small, which makes OCR read wrong letters (like reading '0' as 'O' or '5' as 'S').
+9. So we split processing into two separate helper files:
+   - First, detect if uploaded file is PDF or Image.
+   - If PDF -> use PyMuPDF (imported as fitz) to open the PDF and convert every page one by one into image format (PNG / numpy array). If PDF has 3 pages (like a Bank Statement), we handle all 3 pages in a loop. If PDF is password-protected or corrupted, catch the error cleanly.
+   - If Image (or after PDF page becomes image) -> use Pillow (PIL) and OpenCV (cv2) to clean the image before OCR:
+     | Image Step         | Simple Meaning & Why We Do It                                       |
+     | ------------------ | ------------------------------------------------------------------- |
+     | Grayscale          | Convert color photo into black-and-white shades (removes color noise) |
+     | Resizing           | If image is too small, scale it up so small letters become readable |
+     | Denoising / Blur   | Remove camera grain/dots so letters look smooth                     |
+     | Thresholding       | Turn dark text pure black and background pure white (high contrast) |
+10. Keep original image for user preview, and pass the cleaned image to OCR.
+
+
+[STEP 3 : OCR ENGINE USING EASYOCR (ocr_engine.py)]
+11. Here comes text reading step (OCR = Optical Character Recognition, software that converts text inside an image into copyable computer text).
+12. We put OCR in its own file (ocr_engine.py) and NEVER mix OCR reading with data extraction (Regex/LLM). Why? Because OCR's only job is reading text accurately; understanding what the text means is a separate step.
+13. Using EasyOCR (`easyocr.Reader(['en'])`), we load the English reader once at startup (just like we loaded joblib model once in app.py so every request stays fast).
+14. When we pass each processed page image to EasyOCR, it gives us 3 useful things for every detected text line:
+    - Text string (the words it read)
+    - Confidence score (number from 0.0 to 1.0 showing how sure EasyOCR is, e.g., 0.94 means 94% sure)
+    - Bounding box (4 corner x,y coordinates telling us where on the page that word is located)
+15. For multi-page documents, we run OCR page by page, calculate average confidence score, combine all pages' text cleanly, handle errors (like blank page or zero text detected), and send the raw extracted text back to the "Document Intelligence" UI so user can see what EasyOCR read.
+
+
+======================================================================
+PHASE 2 : CLASSIFICATION -> REGEX EXTRACTION -> JSON -> VALIDATION
+======================================================================
+
+[STEP 4 : AUTOMATIC DOCUMENT CLASSIFICATION (document_classifier.py)]
+16. After getting raw text from OCR, we must find out what document the user actually uploaded (maybe user uploaded a PAN card by mistake in the Salary Slip slot!).
+17. We do NOT need a heavy ML model for this right now. We build a simple rule-based classifier using keyword matching on the lowercase OCR text:
+    - Salary Slip keywords     : "salary slip", "payslip", "pay slip", "employee id", "basic salary", "net pay", "gross salary", "earnings", "deductions"
+    - Bank Statement keywords  : "bank statement", "account statement", "opening balance", "closing balance", "ifsc", "debit", "credit", "available balance"
+    - PAN Card keywords        : "income tax department", "permanent account number", "govt. of india", plus matching the 10-character PAN pattern (5 letters + 4 digits + 1 letter like ABCDE1234F)
+18. We count matching keyword points for each category and calculate a simple confidence indicator (High / Medium / Low + score).
+    - If no category gets enough matching points (or two categories tie very closely), we mark it as "Unknown / Unsupported Document" or low-confidence instead of guessing blindly.
+19. Manual override in UI : In the "Document Intelligence" interface, we display the detected document type + confidence badge, AND give a dropdown where the user can manually change/correct the document type if the classifier got it wrong.
+
+
+[STEP 5 : INFORMATION EXTRACTION - STAGE 1 RULE-BASED (information_extractor.py)]
+20. Now we know the document type, so we send the raw OCR text to a document-specific extractor function (one function for Salary Slip, one for Bank Statement, one for PAN Card).
+21. How Stage 1 works : We use Python `re` (Regex = pattern rules for finding exact text formats) + keyword line matching:
+    - For Salary Slip, we search and extract:
+      * Employee Name (text after "Employee Name" / "Name")
+      * Employee ID (if available, after "Emp ID" / "Employee Code")
+      * Employer Name (company name at top or after "Employer" / "Company")
+      * Monthly Salary (numbers near "Net Salary" / "Net Pay" / "Gross Salary", cleaning commas like "45,000" -> 45000)
+      * Basic Salary, Allowances, Deductions (if available)
+      * Pay Period (month & year like "November 2026" or "Nov-2026")
+    - For Bank Statement, we search and extract:
+      * Account Holder Name
+      * Account Number (and immediately create a masked version like "XXXXXX4321" for UI display so full bank number is never exposed)
+      * Bank Name (e.g., HDFC, SBI, ICICI, Axis, etc.)
+      * Statement Period (from date - to date)
+      * Opening Balance and Closing Balance (if available)
+      * Transaction Dates, Credit Transactions, and Debit Transactions (reading table rows with dates and Cr/Dr amounts)
+    - For PAN Card, we search and extract:
+      * Name (applicant full name)
+      * PAN Number (exact 10-character regex `[A-Z]{5}[0-9]{4}[A-Z]`)
+      * Date of Birth (regex matching DD/MM/YYYY if available)
+22. Strict honesty rule : If any field is missing or regex does not find a clean match, we put `None` (which becomes `null` in JSON). We NEVER make up or guess fake default values.
+
+
+[STEP 6 : STRUCTURED DATA GENERATION & PYDANTIC SCHEMAS (schemas.py)]
+23. Raw dictionaries can have inconsistent key names or wrong types (like salary stored as `"45,000/-"` string instead of number `45000.0`).
+24. So we create separate Pydantic `BaseModel` schemas in `schemas.py` for:
+    - SalarySlipData
+    - BankStatementData
+    - PanCardData
+25. Why Pydantic? (Remember we already used `BaseModel` for `LoanData` in step2.txt!). Pydantic checks every single field's name and data type automatically:
+    - Numbers become float/int cleanly (or `None` if unavailable)
+    - Dates/text match expected rules
+    - Unavailable values stay `null`
+    - Output converts cleanly to standard JSON (e.g., `{"document_type": "salary_slip", "employee_name": "Rahul Sharma", "monthly_salary": 45000, ...}`) without misleading data.
+
+
+[STEP 7 : DATA VALIDATION (data_validator.py)]
+26. Even if JSON format is valid, some extracted values might still be missing, weird, or read with low OCR confidence. So we run document-level validation checks:
+    - Required field check      : Is key info like monthly_salary or PAN number present or missing?
+    - Data type & format check  : Does PAN match 5 letters + 4 digits + 1 letter? Is salary > 0 and realistic? Is DOB / pay period a valid date?
+    - OCR confidence check      : Did EasyOCR have low confidence (< 0.60) on the page/lines where this data came from?
+    - Extraction error report   : Record clear reason if something failed.
+27. Very important principle : Do NOT label an applicant as "fraud" automatically if something does not match or looks odd! Instead, clearly separate:
+    - "Valid format"
+    - "Missing field"
+    - "Invalid format"
+    - "Low OCR confidence (needs check)"
+    - "Cross-document mismatch (needs human review)" <-- architecture prepared for comparing PAN name vs Salary Slip name later.
+28. In the HTML UI, we show a clean readable table with columns:
+    `Field | Extracted Value | Status`
+    so the user or bank officer can see right away what passed and what needs attention.
+
+
+======================================================================
+PHASE 3 : OPTIONAL LLM EXTRACTION + COMPARISON + MANUAL CORRECTION
+======================================================================
+
+[STEP 8 : OPTIONAL LLM-BASED EXTRACTION (Stage 2 in information_extractor.py)]
+29. Sometimes documents have messy or unusual layouts where fixed Regex rules miss a field (for example, company name written without the label "Employer:").
+30. To handle that, we add an OPTIONAL LLM (Large Language Model) extractor as Stage 2.
+    - Important : The app MUST still work 100% if no LLM API key is given! Rule-based Regex (Stage 1) is always the default reliable backbone.
+31. Security rule : API keys are NEVER written inside Python code. We store the key in a `.env` file and read it using `python-dotenv` (`os.getenv(...)`).
+32. Strict Prompting & Safety:
+    - We send only the OCR text + strict instructions asking for exact JSON matching our Pydantic schema.
+    - We tell the LLM clearly: "Only extract what is clearly written in the text. Never guess or invent missing data. Put null if not found."
+    - When LLM replies, we parse JSON inside `try/except` and pass it through Pydantic validation. If API fails, times out, or returns broken JSON, we catch the error and smoothly fall back to Stage 1 Regex results!
+33. We can also compare Stage 1 (Regex) vs Stage 2 (LLM) output side by side so we can see which fields matched or improved, while always keeping the original raw OCR text visible for verification.
+
+
+[STEP 9 : MANUAL CORRECTION & CONFIRMATION IN UI]
+34. No OCR or AI is 100% perfect. So before any document data touches the loan approval ML model, the human user stays in control.
+35. In the "Document Intelligence" section of `templates/index.html`, the extracted JSON fields appear inside editable input boxes next to the validation status table.
+36. User can inspect the uploaded document preview + raw OCR text, fix any typo (e.g., if OCR read `55000` instead of `45000`), and click a "Confirm & Verify Extracted Data" button.
+
+
+======================================================================
+PHASE 4 : CONNECT VERIFIED DATA TO EXISTING ML MODEL + END-TO-END TEST
+======================================================================
+
+[STEP 10 : INTEGRATE WITH EXISTING LOAN PREDICTION PIPELINE (modules/loan_prediction/)]
+37. Now comes the main bridge between Document Intelligence and our existing ML model (`Model/loan_model.pkl`).
+38. First, remember our rule : Do NOT retrain or change the 11 input features expected by `loan_model.pkl` (`id`, `person_age`, `person_income`, `person_home_ownership`, `person_emp_length`, `loan_intent`, `loan_grade`, `loan_amnt`, `loan_int_rate`, `loan_percent_income`, `cb_person_cred_hist_length`) and do NOT pass unverified or incomplete document data straight into prediction!
+39. We clean up the prediction code from `app.py` into `modules/loan_prediction/preprocessing.py` and `prediction.py` (while keeping `/predict` and `/predict_form` working identically as before!).
+40. How verified document fields map to the existing ML form fields:
+    - Salary Slip `monthly_salary` * 12  --> fills `person_income` (Annual Income)
+    - PAN Card `date_of_birth`            --> calculates `person_age`
+    - When user enters `loan_amnt`, JavaScript/backend helps compute `loan_percent_income = loan_amnt / person_income`
+    - Bank Statement balances & credits   --> shown as verified financial context/checks for the reviewer
+    - Remaining ML inputs NOT printed on these 3 docs (`person_home_ownership`, `person_emp_length`, `loan_intent`, `loan_grade`, `loan_amnt`, `loan_int_rate`, `cb_person_cred_hist_length`) stay editable in our existing 3-step loan form!
+41. In the UI, when user clicks "Transfer Verified Info to Loan Application", the confirmed values automatically fill into the existing loan form fields (and update the sidebar summary). Then user completes/reviews the remaining loan fields and clicks "Run Prediction" -> existing Random Forest runs -> `result.html` shows Loan Approved / Loan Rejected!
+42. Also if user does NOT want to upload any documents, they can still use the existing manual 3-step form directly without any blockage.
+
+
+[STEP 11 : TESTING, SYNTHETIC DOCS & ACCURACY MEASUREMENT (tests/)]
+43. Never use real people's private PAN cards or bank statements during development or testing.
+44. Instead, we generate synthetic (fake) test documents using Python (`Pillow` / `ReportLab`, both already installed) with fictional names like "Rahul Sharma" or "Priya Verma" and fake PAN/account numbers inside `data/sample_documents/`, along with a ground-truth label file (what the correct values are).
+45. Using `pytest` (already installed), we write automated tests in `tests/`:
+    - `test_ocr.py`        : test PDF conversion, image preprocessing, multi-page OCR, bad/corrupted file errors
+    - `test_extraction.py` : test classification accuracy + regex extraction + JSON schemas on synthetic documents
+    - `test_validation.py` : test missing field detection, bad PAN/salary formats, low OCR confidence flags, end-to-end mapping to prediction
+46. Finally, we run all tests and measure actual numbers (classification accuracy %, field extraction accuracy %, OCR readability) honestly—never claiming 100% accuracy unless tests genuinely prove it—and update `requirements.txt` and `README.md`.
+
+
+======================================================================
+END-TO-END FLOW SUMMARY (HOW ALL PIECES CONNECT)
+======================================================================
+
+  [User Browser: templates/index.html -> "Document Intelligence" Section]
+       |
+       |  1. Upload PDF / JPG / PNG (Salary Slip, Bank Statement, PAN Card)
+       v
+  [FastAPI Upload Route -> upload.py]
+       |  2. Validate file type, size, corruption; save safely with temp UUID
+       v
+  [pdf_processor.py + image_processor.py]
+       |  3. PDF -> page images (PyMuPDF); Grayscale + Resize + Threshold (Pillow/OpenCV)
+       v
+  [ocr_engine.py (EasyOCR)]
+       |  4. Extract raw text + confidence scores + bounding boxes (all pages)
+       v
+  [document_classifier.py]
+       |  5. Detect document type + confidence (user can manually override in UI)
+       v
+  [information_extractor.py]
+       |  6. Stage 1: Regex extraction  |  Stage 2 (Optional): LLM JSON extraction
+       v
+  [schemas.py (Pydantic) + data_validator.py]
+       |  7. Build clean JSON (null for missing) + run format & confidence checks
+       v
+  [User Reviews & Corrects in Browser UI]
+       |  8. Human verifies fields & clicks "Transfer to Loan Application"
+       v
+  [Existing FastAPI Form + modules/loan_prediction/]
+       |  9. Encodes categories + runs existing Model/loan_model.pkl (Random Forest)
+       v
+  [templates/result.html]
+       | 10. Displays Approved / Rejected + Approval Probability %
+
+======================================================================
+END OF STEP 3 (IDP PIPELINE GUIDE)
+======================================================================

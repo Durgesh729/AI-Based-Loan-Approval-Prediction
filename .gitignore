@@ -1,1 +1,11 @@
-Model/loan_model.pkl
+.cache/
+outputs/uploads/
+outputs/extracted_text/
+outputs/structured_data/
+outputs/sessions/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.*
+!.env.example

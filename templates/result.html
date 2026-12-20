@@ -1,19 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prediction Result</title>
-    <!-- Premium Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <title>FinCredix — Loan Prediction Result</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap"
+        rel="stylesheet">
     <style>
         :root {
-            --bg-dark: #0a0a0c;
-            --text-light: #ffffff;
-            --text-muted: #8b8b9f;
-            --glass: rgba(255, 255, 255, 0.05);
-            --glass-border: rgba(255, 255, 255, 0.15);
-            --theme-color: {{ status_color }}; /* Uses the color from FastAPI */
+            --surface-card: rgba(9, 22, 66, 0.84);
+            --surface-inset: rgba(4, 13, 42, 0.78);
+            --border-glass: rgba(155, 184, 255, 0.22);
+            --theme-color: {{ status_color | default('#10b981') }};
+            --text-main: #f8faff;
+            --text-muted: #b3c4ef;
         }
 
         * {
@@ -23,269 +24,789 @@
         }
 
         body {
-            font-family: 'Outfit', sans-serif;
-            background-color: var(--bg-dark);
-            color: var(--text-light);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.03) 0px,
+                    rgba(255, 255, 255, 0.03) 1px,
+                    rgba(75, 120, 255, 0.05) 1px,
+                    rgba(4, 12, 38, 0.14) 56px
+                ),
+                radial-gradient(ellipse 80% 50% at 50% 0%, color-mix(in srgb, var(--theme-color) 28%, #1d4ed8 72%) 0%, transparent 68%),
+                linear-gradient(180deg, #1b43bc 0%, #0e2673 36%, #061440 74%, #030a22 100%);
+            background-attachment: fixed;
+            color: var(--text-main);
             min-height: 100vh;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        .fin-container {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 24px 64px;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            gap: 24px;
+        }
+
+        .fin-navbar {
+            display: flex;
             align-items: center;
-            overflow: hidden;
-            perspective: 1200px; /* Required for 3D effect */
-        }
-
-        /* Ambient Glowing Background */
-        .ambient-glow {
-            position: absolute;
-            width: 80vw;
-            height: 80vw;
-            background: radial-gradient(circle, var(--theme-color) 0%, transparent 60%);
-            opacity: 0.15;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            filter: blur(80px);
-            z-index: 0;
-            animation: breathe 6s ease-in-out infinite alternate;
-        }
-
-        @keyframes breathe {
-            from { transform: translate(-50%, -50%) scale(0.9); opacity: 0.1; }
-            to { transform: translate(-50%, -50%) scale(1.1); opacity: 0.2; }
-        }
-
-        /* Scene Container */
-        .scene {
-            position: relative;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 40px;
-        }
-
-        /* The 3D Digital Card */
-        .digital-card {
-            width: 420px;
-            height: 260px;
-            background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.01));
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 20px;
-            padding: 30px;
-            display: flex;
-            flex-direction: column;
             justify-content: space-between;
-            position: relative;
-            transform-style: preserve-3d;
-            box-shadow: 
-                0 30px 60px rgba(0,0,0,0.6),
-                inset 0 0 20px rgba(255,255,255,0.05),
-                0 0 40px calc(var(--theme-color) - 80%); /* Colored shadow */
-            animation: floatUp 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-            opacity: 0;
-            transform: translateY(50px) rotateX(10deg);
-            overflow: hidden;
+            gap: 16px;
+            padding: 20px 0;
+            flex-wrap: wrap;
         }
 
-        @keyframes floatUp {
-            to { opacity: 1; transform: translateY(0) rotateX(0deg); }
-        }
-
-        /* Holographic Light Sweep */
-        .digital-card::after {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%; width: 50%; height: 100%;
-            background: linear-gradient(to right, transparent, rgba(255,255,255,0.3), transparent);
-            transform: skewX(-20deg);
-            animation: shine 4s infinite;
-            pointer-events: none;
-        }
-
-        @keyframes shine {
-            0% { left: -100%; }
-            20% { left: 200%; }
-            100% { left: 200%; }
-        }
-
-        /* Card Elements */
-        .card-header {
-            display: flex;
-            justify-content: space-between;
+        .brand-logo {
+            display: inline-flex;
             align-items: center;
-            transform: translateZ(30px); /* Pops out in 3D */
-        }
-
-        .ai-chip {
-            width: 40px; height: 30px;
-            background: repeating-linear-gradient(90deg, #ffd700, #ffd700 2px, transparent 2px, transparent 4px);
-            border-radius: 4px;
-            border: 2px solid #daa520;
-            opacity: 0.8;
-        }
-
-        .status-badge {
-            background: var(--theme-color);
-            color: #000;
-            padding: 6px 14px;
-            border-radius: 30px;
-            font-size: 0.8rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            box-shadow: 0 0 15px var(--theme-color);
-        }
-
-        .card-body {
-            text-align: left;
-            transform: translateZ(40px); /* Pops out more */
-        }
-
-        .amount-label {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            margin-bottom: 5px;
-        }
-
-        .amount-value {
-            font-size: 2.8rem;
-            font-weight: 800;
-            letter-spacing: -1px;
-            font-family: 'Space Mono', monospace;
+            gap: 10px;
+            text-decoration: none;
             color: #fff;
-            text-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.32rem;
+            letter-spacing: -0.02em;
         }
 
-        .card-footer {
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #38bdf8 0%, #4f46e5 100%);
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+        }
+
+        .nav-actions {
             display: flex;
-            justify-content: space-between;
-            align-items: flex-end;
-            transform: translateZ(20px);
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
-        .metric {
+        .btn-pill-white {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 999px;
+            border: none;
+            background: #ffffff;
+            color: #08153d;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 10px 24px rgba(3, 10, 34, 0.35);
+            transition: transform 0.18s ease;
+        }
+
+        .btn-pill-white:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-pill-glass {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            backdrop-filter: blur(12px);
+            transition: background 0.18s ease, transform 0.18s ease;
+        }
+
+        .btn-pill-glass:hover {
+            background: rgba(255, 255, 255, 0.18);
+            transform: translateY(-1px);
+        }
+
+        .btn-pill-glow {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px 26px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: linear-gradient(135deg, #687eff 0%, #4457eb 100%);
+            color: #ffffff;
+            font-size: 0.92rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 12px 30px rgba(74, 94, 240, 0.45);
+            transition: transform 0.18s ease;
+        }
+
+        .btn-pill-glow:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Hero Showcase Grid */
+        .result-hero {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            gap: 28px;
+            align-items: center;
+            background: var(--surface-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 28px;
+            padding: 32px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 26px 60px rgba(2, 8, 28, 0.55);
+        }
+
+        .hero-left {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .decision-pill {
+            width: fit-content;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: color-mix(in srgb, var(--theme-color) 18%, transparent);
+            border: 1px solid color-mix(in srgb, var(--theme-color) 55%, transparent);
+            color: var(--theme-color);
+        }
+
+        .result-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2rem, 3.8vw, 2.9rem);
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.025em;
+        }
+
+        .result-sub {
+            color: var(--text-muted);
+            font-size: 0.96rem;
+            max-width: 520px;
+        }
+
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 4px;
+        }
+
+        .kpi-box {
+            background: var(--surface-inset);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 14px;
             display: flex;
             flex-direction: column;
             gap: 4px;
         }
 
-        .metric-label {
-            font-size: 0.7rem;
+        .kpi-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .kpi-val {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        /* 3D Holographic Digital Card */
+        .card-perspective {
+            perspective: 1100px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .digital-card {
+            width: 100%;
+            max-width: 430px;
+            min-height: 256px;
+            background:
+                radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--theme-color) 28%, transparent), transparent 55%),
+                linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(19, 50, 145, 0.45));
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 24px;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            transform-style: preserve-3d;
+            box-shadow:
+                0 28px 60px rgba(2, 8, 28, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.28);
+            overflow: hidden;
+            animation: cardEnter 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes cardEnter {
+            from { opacity: 0; transform: translateY(28px) rotateX(8deg); }
+            to { opacity: 1; transform: translateY(0) rotateX(0deg); }
+        }
+
+        .digital-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 55%;
+            height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.22), transparent);
+            transform: skewX(-20deg);
+            animation: shine 5s infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shine {
+            0% { left: -100%; }
+            25% { left: 200%; }
+            100% { left: 200%; }
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ai-chip {
+            width: 42px;
+            height: 30px;
+            border-radius: 6px;
+            background: linear-gradient(135deg, #fde68a, #d97706);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            opacity: 0.9;
+        }
+
+        .card-badge {
+            background: var(--theme-color);
+            color: #03150e;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            box-shadow: 0 0 18px color-mix(in srgb, var(--theme-color) 65%, transparent);
+        }
+
+        .card-amount-kicker {
+            font-size: 0.75rem;
             color: var(--text-muted);
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 0.08em;
+            font-weight: 700;
         }
 
-        .metric-value {
-            font-family: 'Space Mono', monospace;
+        .card-amount-val {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+            margin-top: 2px;
+        }
+
+        .card-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 12px;
+        }
+
+        .card-meta-lbl {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .card-meta-val {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        /* Breakdown Cards */
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel-card {
+            background: var(--surface-card);
+            border: 1px solid var(--border-glass);
+            border-radius: 22px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            backdrop-filter: blur(18px);
+        }
+
+        .panel-title {
+            font-family: 'Space Grotesk', sans-serif;
             font-size: 1.1rem;
-            color: var(--theme-color);
+            font-weight: 700;
         }
 
-        /* Action Button */
-        .btn-restart {
-            padding: 16px 36px;
-            background: rgba(255,255,255,0.05);
-            border: 1px solid var(--glass-border);
-            color: var(--text-light);
-            text-decoration: none;
-            border-radius: 30px;
-            font-size: 1rem;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            backdrop-filter: blur(10px);
-            animation: floatUp 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-            animation-delay: 0.3s;
-            opacity: 0;
-            transform: translateY(20px);
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
         }
 
-        .btn-restart:hover {
-            background: var(--text-light);
-            color: var(--bg-dark);
-            transform: translateY(-3px);
-            box-shadow: 0 10px 20px rgba(255,255,255,0.1);
+        .profile-tile {
+            background: var(--surface-inset);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
         }
 
-        @media (max-width: 500px) {
-            .digital-card {
-                width: 90vw;
-                height: 220px;
-                padding: 20px;
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid var(--border-glass);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        th,
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(155, 184, 255, 0.12);
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.05);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .impact-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .impact-pill.good {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+
+        .impact-pill.risk {
+            background: rgba(244, 63, 94, 0.18);
+            color: #fda4af;
+            border: 1px solid rgba(244, 63, 94, 0.45);
+        }
+
+        .footer-cta-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding-top: 8px;
+            animation: fadeUpIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+        }
+
+        @keyframes fadeUpIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-hero {
+            animation: fadeUpIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transition: border-color 0.28s ease, box-shadow 0.28s ease;
+        }
+
+        .result-hero:hover {
+            border-color: rgba(155, 184, 255, 0.38);
+            box-shadow: 0 30px 68px rgba(2, 8, 28, 0.65);
+        }
+
+        .brand-logo .brand-mark {
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+        }
+
+        .brand-logo:hover .brand-mark {
+            transform: rotate(-8deg) scale(1.08);
+            box-shadow: 0 10px 24px rgba(56, 189, 248, 0.55);
+        }
+
+        .btn-pill-white,
+        .btn-pill-glass,
+        .btn-pill-glow {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-pill-white::after,
+        .btn-pill-glass::after,
+        .btn-pill-glow::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -120%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.26), transparent);
+            transition: left 0.55s ease;
+            pointer-events: none;
+        }
+
+        .btn-pill-white:hover::after,
+        .btn-pill-glass:hover::after,
+        .btn-pill-glow:hover::after {
+            left: 140%;
+        }
+
+        .kpi-box,
+        .profile-tile,
+        .panel-card {
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+        }
+
+        .panel-card {
+            animation: fadeUpIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+        }
+
+        .kpi-box:hover,
+        .profile-tile:hover {
+            transform: translateY(-4px);
+            border-color: rgba(147, 197, 253, 0.48);
+            background: rgba(12, 30, 86, 0.85);
+            box-shadow: 0 12px 28px rgba(2, 8, 28, 0.45);
+        }
+
+        .panel-card:hover {
+            border-color: rgba(155, 184, 255, 0.38);
+            box-shadow: 0 22px 48px rgba(2, 8, 28, 0.5);
+        }
+
+        .digital-card {
+            transition: transform 0.2s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .digital-card:hover {
+            border-color: rgba(255, 255, 255, 0.45);
+            box-shadow:
+                0 34px 72px rgba(2, 8, 28, 0.75),
+                0 0 36px color-mix(in srgb, var(--theme-color) 28%, transparent);
+        }
+
+        tbody tr {
+            transition: background-color 0.18s ease;
+        }
+
+        tbody tr:hover {
+            background-color: rgba(87, 110, 255, 0.10);
+        }
+
+        .impact-pill,
+        .decision-pill {
+            transition: transform 0.18s ease;
+        }
+
+        .impact-pill:hover,
+        .decision-pill:hover {
+            transform: translateY(-1px);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
             }
-            .amount-value { font-size: 2.2rem; }
+        }
+
+        @media (max-width: 920px) {
+            .result-hero,
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
+
 <body>
+    <div class="fin-container">
+        <header class="fin-navbar">
+            <a href="/" class="brand-logo">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M4 15.5C7 9.5 13 6 20 5C17.5 10.5 14 14.5 9.5 16.5L13 19L4 15.5Z" fill="#fff"/>
+                    </svg>
+                </span>
+                <span>FinCredix</span>
+            </a>
 
-    <div class="ambient-glow"></div>
-
-    <div class="scene">
-        <!-- The Floating 3D Card -->
-        <div class="digital-card" id="hoverCard">
-            
-            <div class="card-header">
-                <div class="ai-chip"></div>
-                <div class="status-badge">{{ prediction }}</div>
+            <div class="nav-actions">
+                <a href="/?view=landing" class="btn-pill-glass">Home</a>
+                {% if is_workflow_result | default(false) %}
+                <a href="/?view=workspace" class="btn-pill-glass">← Edit Loan Inputs</a>
+                <button type="button" class="btn-pill-white" id="startNewAppBtn">Start New Application</button>
+                {% else %}
+                <a href="/" class="btn-pill-white">← New Prediction</a>
+                {% endif %}
             </div>
+        </header>
 
-            <div class="card-body">
-                <div class="amount-label">Authorized Capital</div>
-                <div class="amount-value" id="displayAmount">₹0</div>
-            </div>
+        <section class="result-hero">
+            <div class="hero-left">
+                <span class="decision-pill">{{ prediction }}</span>
+                <h1 class="result-title">
+                    {% if decision | default('') == 'Approved' or prediction == 'Loan Approved' %}
+                        Your Loan Prediction Is Approved.
+                    {% else %}
+                        Loan Decision Summary Ready.
+                    {% endif %}
+                </h1>
+                <p class="result-sub">
+                    Generated from your verified Salary Slip, Bank Statement, and PAN Card profile in INR using FinCredix's automated risk scorecard and Random Forest classifier.
+                </p>
 
-            <div class="card-footer">
-                <div class="metric">
-                    <span class="metric-label">AI Confidence Score</span>
-                    <span class="metric-value">{{ probability }}%</span>
+                <div class="kpi-strip">
+                    <div class="kpi-box">
+                        <span class="kpi-label">Approval Confidence</span>
+                        <span class="kpi-val" style="color: var(--theme-color);">{{ probability }}%</span>
+                    </div>
+                    {% if default_probability is defined %}
+                    <div class="kpi-box">
+                        <span class="kpi-label">Rejection Risk</span>
+                        <span class="kpi-val">{{ default_probability }}%</span>
+                    </div>
+                    {% endif %}
+                    {% if computed_metrics is defined and computed_metrics.loan_grade %}
+                    <div class="kpi-box">
+                        <span class="kpi-label">Assigned Risk Grade</span>
+                        <span class="kpi-val">Grade {{ computed_metrics.loan_grade }}</span>
+                    </div>
+                    <div class="kpi-box">
+                        <span class="kpi-label">Interest Rate</span>
+                        <span class="kpi-val">{{ computed_metrics.assigned_interest_rate }}% p.a.</span>
+                    </div>
+                    {% endif %}
                 </div>
-                <div class="metric" style="text-align: right;">
-                    <span class="metric-label">Network ID</span>
-                    <span class="metric-value" style="color: var(--text-muted);">#{{ range(1000, 9999) | random }}</span>
-                </div>
             </div>
 
+            <div class="card-perspective">
+                <div class="digital-card" id="hoverCard">
+                    <div class="card-top">
+                        <div class="ai-chip"></div>
+                        <span class="card-badge">{{ prediction }}</span>
+                    </div>
+                    <div>
+                        <div class="card-amount-kicker">Requested Loan Amount (INR)</div>
+                        <div class="card-amount-val" id="displayAmount">₹0</div>
+                    </div>
+                    <div class="card-bottom">
+                        <div>
+                            <div class="card-meta-lbl">Applicant</div>
+                            <div class="card-meta-val">{{ (prefilled.applicant_name if prefilled is defined and prefilled.applicant_name else 'Verified Applicant') }}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="card-meta-lbl">Confidence</div>
+                            <div class="card-meta-val" style="color: var(--theme-color);">{{ probability }}%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        {% if is_workflow_result | default(false) %}
+        <section class="panel-card">
+            <h2 class="panel-title">Verified Applicant &amp; Application Snapshot</h2>
+            <div class="profile-grid">
+                <div class="profile-tile">
+                    <span class="kpi-label">Applicant Name</span>
+                    <strong>{{ prefilled.applicant_name | default('--') }}</strong>
+                </div>
+                <div class="profile-tile">
+                    <span class="kpi-label">Verified Age</span>
+                    <strong>{{ prefilled.age | default('--') }} years</strong>
+                </div>
+                <div class="profile-tile">
+                    <span class="kpi-label">Annual Income (INR)</span>
+                    <strong class="inr-fmt" data-amt="{{ prefilled.annual_income | default(0) }}">--</strong>
+                </div>
+                <div class="profile-tile">
+                    <span class="kpi-label">Bank Closing Balance</span>
+                    <strong class="inr-fmt" data-amt="{{ prefilled.closing_balance | default(0) }}">--</strong>
+                </div>
+                <div class="profile-tile">
+                    <span class="kpi-label">Home Ownership</span>
+                    <strong>{{ user_inputs.person_home_ownership | default('--') }}</strong>
+                </div>
+                <div class="profile-tile">
+                    <span class="kpi-label">Loan Purpose</span>
+                    <strong>{{ user_inputs.loan_intent | default('--') }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <div class="details-grid">
+            {% if reason_factors %}
+            <section class="panel-card">
+                <h2 class="panel-title">Key Model Decision Factors</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Model Input Factor</th>
+                                <th>Verified / Calculated Value</th>
+                                <th>Impact on Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in reason_factors %}
+                            <tr>
+                                <td style="font-weight: 700;">{{ item.label or item.feature }}</td>
+                                <td>{{ item.observed_value or '--' }}</td>
+                                <td>
+                                    {% if item.direction == 'supports_approval' %}
+                                    <span class="impact-pill good">{{ item.direction_label or 'Supports Approval' }}</span>
+                                    {% else %}
+                                    <span class="impact-pill risk">{{ item.direction_label or 'Increases Rejection Risk' }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% endif %}
+
+            {% if computed_metrics and computed_metrics.risk_breakdown %}
+            <section class="panel-card">
+                <h2 class="panel-title">Risk Scorecard Breakdown ({{ computed_metrics.risk_score }} / {{ computed_metrics.max_score | default(100) }})</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Risk Factor</th>
+                                <th>Observed Value</th>
+                                <th>Points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in computed_metrics.risk_breakdown %}
+                            <tr>
+                                <td style="font-weight: 700;">{{ item.label }}</td>
+                                <td>{{ item.observed_value }}</td>
+                                <td>{{ item.points }} / {{ item.max_points }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% endif %}
         </div>
 
-        <a href="/" class="btn-restart">← Initialize New Request</a>
+        <div class="footer-cta-row">
+            <a href="/?view=workspace" class="btn-pill-glass">← Adjust Loan Inputs</a>
+            <button type="button" class="btn-pill-glow" id="footerNewAppBtn">Start New Application →</button>
+        </div>
+        {% else %}
+        <div class="footer-cta-row">
+            <a href="/" class="btn-pill-glow">← Initialize New Request</a>
+        </div>
+        {% endif %}
     </div>
 
     <script>
-        // 1. Format the Loan Amount into Indian Rupees
         document.addEventListener("DOMContentLoaded", () => {
             const rawAmount = parseFloat("{{ loan_amnt }}");
             if (!isNaN(rawAmount)) {
                 document.getElementById('displayAmount').textContent = '₹' + rawAmount.toLocaleString('en-IN');
             }
+            document.querySelectorAll('.inr-fmt').forEach((el) => {
+                const v = parseFloat(el.dataset.amt);
+                if (!isNaN(v)) {
+                    el.textContent = '₹' + v.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+                }
+            });
+
+            const startNew = async () => {
+                try {
+                    await fetch('/api/workflow/reset', { method: 'POST' });
+                } catch (e) {
+                    // Proceed to home even if reset fails
+                }
+                window.location.href = '/?view=landing';
+            };
+            const btn1 = document.getElementById('startNewAppBtn');
+            const btn2 = document.getElementById('footerNewAppBtn');
+            if (btn1) btn1.addEventListener('click', startNew);
+            if (btn2) btn2.addEventListener('click', startNew);
         });
 
-        // 2. 3D Hover/Tilt Effect
         const card = document.getElementById('hoverCard');
-        
-        document.addEventListener('mousemove', (e) => {
-            const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
-            const yAxis = (window.innerHeight / 2 - e.pageY) / 25;
-            
-            card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
-        });
-
-        // Reset transform when mouse leaves the window
-        document.addEventListener('mouseleave', () => {
-            card.style.transition = "transform 0.5s ease";
-            card.style.transform = `rotateY(0deg) rotateX(0deg)`;
-            
-            // Remove transition so it tracks mouse smoothly again when it re-enters
-            setTimeout(() => {
-                card.style.transition = "none";
-            }, 500);
-        });
+        if (card) {
+            document.addEventListener('mousemove', (e) => {
+                const xAxis = (window.innerWidth / 2 - e.pageX) / 40;
+                const yAxis = (window.innerHeight / 2 - e.pageY) / 40;
+                card.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+            });
+            document.addEventListener('mouseleave', () => {
+                card.style.transition = "transform 0.5s ease";
+                card.style.transform = "rotateY(0deg) rotateX(0deg)";
+                setTimeout(() => { card.style.transition = "none"; }, 500);
+            });
+        }
     </script>
-
 </body>
+
 </html>
